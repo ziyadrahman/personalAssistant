@@ -248,14 +248,17 @@ function reducer(state: State, action: Action): State {
       const idx = plannedTom.findIndex((s) => s.id === action.id);
       const swapIdx = idx + action.direction;
       if (idx < 0 || swapIdx < 0 || swapIdx >= plannedTom.length) return state;
-      const a = plannedTom[idx];
-      const b = plannedTom[swapIdx];
-      const orderA = a.tomorrowOrder ?? a.order;
-      const orderB = b.tomorrowOrder ?? b.order;
+
+      const reordered = [...plannedTom];
+      const [moved] = reordered.splice(idx, 1);
+      reordered.splice(swapIdx, 0, moved);
+
+      const orderMap = new Map(reordered.map((item, index) => [item.id, index + 1]));
+
       return {
         ...state,
         subtasks: state.subtasks.map((s) =>
-          s.id === a.id ? { ...s, tomorrowOrder: orderB } : s.id === b.id ? { ...s, tomorrowOrder: orderA } : s
+          orderMap.has(s.id) ? { ...s, tomorrowOrder: orderMap.get(s.id)! } : s
         )
       };
     }
@@ -349,12 +352,17 @@ function reducer(state: State, action: Action): State {
       const idx = planned.findIndex((s) => s.id === action.id);
       const swapIdx = idx + action.direction;
       if (idx < 0 || swapIdx < 0 || swapIdx >= planned.length) return state;
-      const a = planned[idx];
-      const b = planned[swapIdx];
+
+      const reordered = [...planned];
+      const [moved] = reordered.splice(idx, 1);
+      reordered.splice(swapIdx, 0, moved);
+
+      const orderMap = new Map(reordered.map((item, index) => [item.id, index + 1]));
+
       return {
         ...state,
         subtasks: state.subtasks.map((s) =>
-          s.id === a.id ? { ...s, order: b.order } : s.id === b.id ? { ...s, order: a.order } : s
+          orderMap.has(s.id) ? { ...s, order: orderMap.get(s.id)! } : s
         )
       };
     }
@@ -536,6 +544,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const target = state.subtasks.find((s) => s.id === action.id);
             if (target) {
               await api.subtasks.update(action.id, { plannedTomorrow: !target.plannedTomorrow });
+            }
+            break;
+          }
+          case 'MOVE_TOMORROW_ORDER': {
+            const reorderedTom = state.subtasks
+              .filter((s) => s.plannedTomorrow)
+              .sort((a, b) => (a.tomorrowOrder ?? a.order) - (b.tomorrowOrder ?? b.order));
+            const idx = reorderedTom.findIndex((s) => s.id === action.id);
+            const swapIdx = idx + action.direction;
+            if (idx >= 0 && swapIdx >= 0 && swapIdx < reorderedTom.length) {
+              const list = [...reorderedTom];
+              const [moved] = list.splice(idx, 1);
+              list.splice(swapIdx, 0, moved);
+              await Promise.all(
+                list.map((item, newIndex) =>
+                  api.subtasks.update(item.id, { tomorrowOrder: newIndex + 1 })
+                )
+              );
+            }
+            break;
+          }
+          case 'MOVE_ORDER': {
+            const reorderedToday = state.subtasks
+              .filter((s) => s.plannedToday)
+              .sort((a, b) => a.order - b.order);
+            const idx = reorderedToday.findIndex((s) => s.id === action.id);
+            const swapIdx = idx + action.direction;
+            if (idx >= 0 && swapIdx >= 0 && swapIdx < reorderedToday.length) {
+              const list = [...reorderedToday];
+              const [moved] = list.splice(idx, 1);
+              list.splice(swapIdx, 0, moved);
+              await Promise.all(
+                list.map((item, newIndex) =>
+                  api.subtasks.update(item.id, { order: newIndex + 1 })
+                )
+              );
             }
             break;
           }
