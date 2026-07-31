@@ -46,6 +46,7 @@ type Action =
 { type: 'CHECK_DATE_ROLLOVER' } |
 { type: 'FORCE_ROLLOVER_TOMORROW' } |
 { type: 'UPDATE_SUBTASK'; id: string; patch: Partial<Subtask> } |
+{ type: 'ADD_AREA'; area: Area } |
 { type: 'ADD_SUBTASK'; subtask: Subtask } |
 { type: 'ADD_PROJECT'; project: Project; mainTask: MainTask } |
 { type: 'TOGGLE_CHECK'; id: string; itemId: string } |
@@ -319,6 +320,8 @@ function reducer(state: State, action: Action): State {
         ...state,
         subtasks: state.subtasks.map((s) => (s.id === action.id ? { ...s, ...action.patch } : s))
       };
+    case 'ADD_AREA':
+      return { ...state, areas: [...state.areas, action.area] };
     case 'ADD_SUBTASK':
       return { ...state, subtasks: [action.subtask, ...state.subtasks] };
     case 'ADD_PROJECT':
@@ -473,6 +476,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // Async persistence to MongoDB
       try {
         switch (action.type) {
+          case 'ADD_AREA': {
+            const created = await api.areas.create({
+              name: action.area.name,
+              color: action.area.color
+            });
+            if (created?.id) {
+              rawDispatch({
+                type: 'SET_INITIAL_DATA',
+                payload: {
+                  areas: state.areas.map((a) => (a.id === action.area.id ? { ...a, id: created.id } : a)),
+                  projects: state.projects,
+                  mainTasks: state.mainTasks,
+                  subtasks: state.subtasks,
+                  sessions: state.sessions,
+                  settings: state.settings
+                }
+              });
+            }
+            break;
+          }
           case 'ADD_SUBTASK': {
             const created = await api.subtasks.create({
               mainTaskId: action.subtask.mainTaskId,

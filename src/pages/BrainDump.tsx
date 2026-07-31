@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   ColumnsIcon,
   FolderPlusIcon,
+  LayersIcon,
   ListIcon,
   PlusIcon,
   SearchIcon,
@@ -25,7 +26,7 @@ import {
   Select,
   StatusTag } from
 '../components/ui';
-import { NewProjectDialog, NewTaskDialog, QuickCapture } from '../components/TaskDialogs';
+import { NewAreaDialog, NewProjectDialog, NewTaskDialog, QuickCapture } from '../components/TaskDialogs';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { fmtDate, fmtDuration } from '../lib/time';
 import { INBOX_MAIN_TASK_ID } from '../data/seed';
@@ -41,6 +42,7 @@ export function BrainDump() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [capture, setCapture] = useState('');
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [newArea, setNewArea] = useState(false);
   const [newTask, setNewTask] = useState(false);
   const [newProject, setNewProject] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -120,6 +122,9 @@ export function BrainDump() {
         subtitle="The master database. Area → Project → Main Task → Sub Task."
         actions={
         <>
+            <Button onClick={() => setNewArea(true)}>
+              <LayersIcon size={14} /> New Area
+            </Button>
             <Button onClick={() => setNewProject(true)}>
               <FolderPlusIcon size={14} /> New Project
             </Button>
@@ -331,6 +336,7 @@ export function BrainDump() {
       }
 
       {openTask && <TaskDrawer task={openTask} onClose={() => setOpenTaskId(null)} />}
+      {newArea && <NewAreaDialog onClose={() => setNewArea(false)} />}
       {newTask && <NewTaskDialog onClose={() => setNewTask(false)} />}
       {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
     </div>);

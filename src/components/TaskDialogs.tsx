@@ -255,6 +255,87 @@ export function NewProjectDialog({ onClose }: {onClose: () => void;}) {
 
 }
 
+const COLOR_PRESETS = [
+  { name: 'Indigo', hex: '#5B57D1' },
+  { name: 'Blue', hex: '#2F6FB0' },
+  { name: 'Amber', hex: '#B4700F' },
+  { name: 'Emerald', hex: '#3F7D58' },
+  { name: 'Rose', hex: '#E11D48' },
+  { name: 'Purple', hex: '#8B5CF6' },
+  { name: 'Teal', hex: '#059669' },
+  { name: 'Slate', hex: '#8A8A85' }
+];
+
+export function NewAreaDialog({ onClose }: { onClose: () => void }) {
+  const { dispatch } = useStore();
+  const [name, setName] = useState('');
+  const [color, setColor] = useState('#5B57D1');
+
+  const create = () => {
+    if (!name.trim()) return;
+    dispatch({
+      type: 'ADD_AREA',
+      area: {
+        id: `a-${Date.now()}`,
+        name: name.trim(),
+        color
+      }
+    });
+    onClose();
+  };
+
+  return (
+    <Modal
+      title="New Area"
+      subtitle="Areas organize projects and tasks into top-level life or work domains."
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={create} disabled={!name.trim()}>
+            Create Area
+          </Button>
+        </>
+      }
+    >
+      <Field label="Area Name">
+        <input
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && create()}
+          placeholder="e.g. Health & Fitness, Finance, Career"
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Theme Color">
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          {COLOR_PRESETS.map((p) => (
+            <button
+              key={p.hex}
+              type="button"
+              onClick={() => setColor(p.hex)}
+              className={cn(
+                'h-7 w-7 rounded-full transition-all',
+                color === p.hex ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface scale-110' : 'hover:scale-105'
+              )}
+              style={{ backgroundColor: p.hex }}
+              title={p.name}
+            />
+          ))}
+          <input
+            type="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0"
+            title="Custom Color"
+          />
+        </div>
+      </Field>
+    </Modal>
+  );
+}
+
 export function QuickCapture({
   value,
   onChange,
