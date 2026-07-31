@@ -8,11 +8,11 @@ class ProjectService {
     if (filter.areaId) {
       query.areaId = filter.areaId;
     }
-    return await Project.find(query).populate('areaId', 'name color').sort({ createdAt: 1 });
+    return await Project.find(query).sort({ createdAt: 1 });
   }
 
   static async getProjectById(userId, projectId) {
-    const project = await Project.findOne({ _id: projectId, userId }).populate('areaId', 'name color');
+    const project = await Project.findOne({ _id: projectId, userId });
     if (!project) {
       throw ApiError.notFound('Project not found');
     }

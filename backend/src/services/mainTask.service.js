@@ -8,11 +8,11 @@ class MainTaskService {
     if (filter.projectId) {
       query.projectId = filter.projectId;
     }
-    return await MainTask.find(query).populate('projectId', 'name areaId').sort({ createdAt: 1 });
+    return await MainTask.find(query).sort({ createdAt: 1 });
   }
 
   static async getMainTaskById(userId, mainTaskId) {
-    const mainTask = await MainTask.findOne({ _id: mainTaskId, userId }).populate('projectId', 'name areaId');
+    const mainTask = await MainTask.findOne({ _id: mainTaskId, userId });
     if (!mainTask) {
       throw ApiError.notFound('Main Task not found');
     }

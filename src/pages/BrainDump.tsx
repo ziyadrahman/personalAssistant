@@ -90,7 +90,7 @@ export function BrainDump() {
       type: 'ADD_SUBTASK',
       subtask: {
         id: `s-${Date.now()}`,
-        mainTaskId: INBOX_MAIN_TASK_ID,
+        mainTaskId: mainTasks.find((m) => m.name === 'Quick Capture')?.id || mainTasks[0]?.id || INBOX_MAIN_TASK_ID,
         title: capture.trim(),
         description: '',
         estimateMin: 30,
