@@ -77,6 +77,29 @@ export function TomorrowsPlan() {
       .slice(0, 3);
   }, [tomorrowPlannedTasks, priorityRank]);
 
+  const tomorrowDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d;
+  }, []);
+
+  const tomorrowDateLabel = useMemo(() => {
+    return tomorrowDate.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric'
+    });
+  }, [tomorrowDate]);
+
+  const tomorrowDateFull = useMemo(() => {
+    return tomorrowDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  }, [tomorrowDate]);
+
   const handleForceRollover = () => {
     dispatch({ type: 'FORCE_ROLLOVER_TOMORROW' });
     navigate('/today');
@@ -85,8 +108,8 @@ export function TomorrowsPlan() {
   return (
     <div className="mx-auto max-w-[1080px] px-10 py-9">
       <PageHeader
-        title="Tomorrow's Plan"
-        subtitle="Auto-scheduled for tomorrow. Will become Today's Plan automatically on the next day."
+        title={`Tomorrow's Plan — ${tomorrowDateLabel}`}
+        subtitle={`Scheduled for ${tomorrowDateFull}. Will become Today's Plan automatically on the next day.`}
         actions={
           <>
             <Button onClick={() => navigate('/evening')}>
@@ -107,7 +130,7 @@ export function TomorrowsPlan() {
         <div className="flex items-center gap-2">
           <MoonIcon size={16} />
           <span className="font-medium">
-            This plan is scheduled for tomorrow. It will automatically promote to Today's Plan at midnight.
+            This plan is scheduled for {tomorrowDateFull} ({tomorrowDateLabel}). It will automatically promote to Today's Plan at midnight.
           </span>
         </div>
         <button

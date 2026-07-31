@@ -23,8 +23,10 @@ import {
   PriorityTag,
   Select
 } from '../components/ui';
-import { fmtClock, fmtDuration, parseClock, toInputClock } from '../lib/time';
+import { fmtClock, fmtDuration, isoDate, parseClock, toInputClock } from '../lib/time';
 import { buildSchedule } from '../lib/schedule';
+
+import { api } from '../lib/api';
 
 export function EveningPlanning() {
   const navigate = useNavigate();
@@ -39,11 +41,24 @@ export function EveningPlanning() {
     priorityRank
   } = store;
 
+  const defaultTargetDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return isoDate(d);
+  }, []);
+
+  const [targetDateIso, setTargetDateIso] = useState<string>(defaultTargetDate);
+  const isTargetToday = targetDateIso === isoDate();
+
+  const targetPlannedTasks = isTargetToday ? plannedTasks : tomorrowPlannedTasks;
+  const togglePlanAction = isTargetToday ? 'TOGGLE_PLAN' : 'TOGGLE_PLAN_TOMORROW';
+  const moveOrderAction = isTargetToday ? 'MOVE_ORDER' : 'MOVE_TOMORROW_ORDER';
+
   const [tomorrowStartMin, setTomorrowStartMin] = useState<number>(
-    settings.tomorrowDayStartMin ?? settings.dayStartMin
+    isTargetToday ? settings.dayStartMin : (settings.tomorrowDayStartMin ?? settings.dayStartMin)
   );
   const [tomorrowAvailableHours, setTomorrowAvailableHours] = useState<number>(
-    settings.tomorrowAvailableHours ?? settings.availableHours
+    isTargetToday ? settings.availableHours : (settings.tomorrowAvailableHours ?? settings.availableHours)
   );
 
   // Unfinished today tasks
@@ -53,11 +68,11 @@ export function EveningPlanning() {
   );
   const completedTodayCount = plannedTasks.filter((t) => t.status === 'Completed').length;
 
-  // Schedule calculation for tomorrow
+  // Schedule calculation for target date
   const schedule = useMemo(
     () =>
       buildSchedule({
-        tasks: tomorrowPlannedTasks,
+        tasks: targetPlannedTasks,
         plannedStartMin: tomorrowStartMin,
         actualStartMin: null,
         breakEveryMin: settings.breakEveryMin,
@@ -65,10 +80,10 @@ export function EveningPlanning() {
         liveMinutesByTask: {},
         labelFor: (t) => `${describe(t).project} · ${describe(t).mainTask}`
       }),
-    [tomorrowPlannedTasks, tomorrowStartMin, settings, describe]
+    [targetPlannedTasks, tomorrowStartMin, settings, describe]
   );
 
-  const plannedMin = tomorrowPlannedTasks.reduce((s, t) => s + t.estimateMin, 0);
+  const plannedMin = targetPlannedTasks.reduce((s, t) => s + t.estimateMin, 0);
   const availableMin = tomorrowAvailableHours * 60;
   const breakTotalMin =
     settings.breakLengthMin > 0
@@ -79,10 +94,10 @@ export function EveningPlanning() {
 
   // Low-priority overflow candidates
   const overflowCandidates = useMemo(() => {
-    return [...tomorrowPlannedTasks]
+    return [...targetPlannedTasks]
       .sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || b.estimateMin - a.estimateMin)
       .slice(0, 3);
-  }, [tomorrowPlannedTasks, priorityRank]);
+  }, [targetPlannedTasks, priorityRank]);
 
   // Available tasks in Brain Dump (not completed)
   const brainDumpAvailable = useMemo(
@@ -90,23 +105,62 @@ export function EveningPlanning() {
     [subtasks]
   );
 
+  const { tomorrowDateLabel, tomorrowDateFull } = useMemo(() => {
+    if (!targetDateIso) {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return {
+        tomorrowDateLabel: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        tomorrowDateFull: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+      };
+    }
+    const [y, m, d] = targetDateIso.split('-').map((n) => parseInt(n, 10));
+    const dateObj = new Date(y, m - 1, d);
+    return {
+      tomorrowDateLabel: dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      tomorrowDateFull: dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    };
+  }, [targetDateIso]);
+
   const handleSavePlan = () => {
-    dispatch({
-      type: 'SAVE_EVENING_PLAN',
-      tomorrowDayStartMin: tomorrowStartMin,
-      tomorrowAvailableHours: tomorrowAvailableHours
-    });
-    navigate('/tomorrow');
+    if (isTargetToday) {
+      dispatch({
+        type: 'UPDATE_SETTINGS',
+        patch: { dayStartMin: tomorrowStartMin, availableHours: tomorrowAvailableHours }
+      });
+      api.dailyPlans.save({
+        date: targetDateIso,
+        plannedSubtaskIds: targetPlannedTasks.map((t) => t.id),
+        isSaved: true,
+        availableHours: tomorrowAvailableHours,
+        dayStartMin: tomorrowStartMin
+      }).catch((err) => console.error('Error saving daily plan:', err));
+      navigate('/today');
+    } else {
+      dispatch({
+        type: 'SAVE_EVENING_PLAN',
+        tomorrowDayStartMin: tomorrowStartMin,
+        tomorrowAvailableHours: tomorrowAvailableHours
+      });
+      api.dailyPlans.save({
+        date: targetDateIso,
+        plannedSubtaskIds: targetPlannedTasks.map((t) => t.id),
+        isSaved: true,
+        availableHours: tomorrowAvailableHours,
+        dayStartMin: tomorrowStartMin
+      }).catch((err) => console.error('Error saving daily plan:', err));
+      navigate('/tomorrow');
+    }
   };
 
   return (
     <div className="mx-auto max-w-[1080px] px-10 py-9">
       <PageHeader
         title="Evening Planning"
-        subtitle="Wrap up today, pick tomorrow's tasks from Brain Dump, and auto-generate tomorrow's schedule."
+        subtitle={`Planning for ${tomorrowDateFull} (${tomorrowDateLabel}). Wrap up today, pick tasks for tomorrow, and auto-generate your schedule.`}
         actions={
           <Button variant="primary" onClick={handleSavePlan}>
-            <SparklesIcon size={14} /> Save Tomorrow's Plan
+            <SparklesIcon size={14} /> Save Tomorrow's Plan ({tomorrowDateLabel})
           </Button>
         }
       />
@@ -183,10 +237,18 @@ export function EveningPlanning() {
       <section className="mb-6">
         <h2 className="mb-3 text-[14px] font-semibold text-ink flex items-center gap-2">
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">2</span>
-          Tomorrow's Target Hours & Capacity
+          Tomorrow's Target Hours & Capacity ({tomorrowDateLabel})
         </h2>
-        <Card className="grid grid-cols-4 gap-6 p-5">
-          <Field label="Tomorrow's Start Time">
+        <Card className="grid grid-cols-5 gap-4 p-5">
+          <Field label="Target Plan Date">
+            <input
+              type="date"
+              value={targetDateIso}
+              onChange={(e) => setTargetDateIso(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Start Time">
             <input
               type="time"
               value={toInputClock(tomorrowStartMin)}
@@ -194,7 +256,7 @@ export function EveningPlanning() {
               className={inputClass}
             />
           </Field>
-          <Field label="Tomorrow's Available Hours">
+          <Field label="Available Hours">
             <Select
               value={tomorrowAvailableHours}
               onChange={(e) => setTomorrowAvailableHours(Number(e.target.value))}
@@ -252,7 +314,7 @@ export function EveningPlanning() {
                   {overflowCandidates.map((t) => (
                     <button
                       key={t.id}
-                      onClick={() => dispatch({ type: 'TOGGLE_PLAN_TOMORROW', id: t.id })}
+                      onClick={() => dispatch({ type: togglePlanAction, id: t.id })}
                       className="inline-flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-[12px] text-ink-soft shadow-card transition-colors hover:text-ink"
                     >
                       <XIcon size={12} className="text-ink-faint" />
@@ -270,11 +332,11 @@ export function EveningPlanning() {
       <section className="mb-6">
         <h2 className="mb-3 text-[14px] font-semibold text-ink flex items-center gap-2">
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">3</span>
-          Select Subtasks from Brain Dump
+          Select Subtasks for Plan ({tomorrowDateLabel})
         </h2>
         <Card className="overflow-hidden">
           <div className="border-b border-line px-5 py-3 text-[12px] font-medium text-ink-muted">
-            Click tasks to toggle inclusion in Tomorrow's Plan
+            Click tasks to toggle inclusion in Plan ({tomorrowDateLabel})
           </div>
           <ul className="max-h-[320px] overflow-y-auto divide-y divide-line p-2">
             {brainDumpAvailable.length === 0 ? (
@@ -284,11 +346,11 @@ export function EveningPlanning() {
             ) : (
               brainDumpAvailable.map((t) => {
                 const meta = describe(t);
-                const isSelected = !!t.plannedTomorrow;
+                const isSelected = isTargetToday ? !!t.plannedToday : !!t.plannedTomorrow;
                 return (
                   <li key={t.id}>
                     <button
-                      onClick={() => dispatch({ type: 'TOGGLE_PLAN_TOMORROW', id: t.id })}
+                      onClick={() => dispatch({ type: togglePlanAction, id: t.id })}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
                         isSelected ? 'bg-accent-soft/70' : 'hover:bg-black/[0.03]'
@@ -328,12 +390,12 @@ export function EveningPlanning() {
       <section className="mb-8">
         <h2 className="mb-3 text-[14px] font-semibold text-ink flex items-center gap-2">
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">4</span>
-          Tomorrow's Schedule Preview & Ordering
+          Schedule Preview & Ordering ({tomorrowDateLabel})
         </h2>
-        {tomorrowPlannedTasks.length === 0 ? (
+        {targetPlannedTasks.length === 0 ? (
           <EmptyState
-            title="No tasks selected for tomorrow yet."
-            body="Select subtasks from Brain Dump above to auto-generate tomorrow's schedule."
+            title="No tasks selected for this plan yet."
+            body="Select subtasks from Brain Dump above to auto-generate the schedule."
           />
         ) : (
           <Card className="overflow-hidden">
@@ -354,7 +416,8 @@ export function EveningPlanning() {
                     </li>
                   );
                 }
-                const task = tomorrowPlannedTasks.find((t) => t.id === b.subtaskId)!;
+                const task = targetPlannedTasks.find((t) => t.id === b.subtaskId)!;
+                if (!task) return null;
                 const meta = describe(task);
                 return (
                   <li
@@ -378,21 +441,21 @@ export function EveningPlanning() {
                     <div className="flex w-[72px] shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button
                         title="Move earlier"
-                        onClick={() => dispatch({ type: 'MOVE_TOMORROW_ORDER', id: task.id, direction: -1 })}
+                        onClick={() => dispatch({ type: moveOrderAction, id: task.id, direction: -1 })}
                         className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-black/[0.05] hover:text-ink"
                       >
                         <ArrowUpIcon size={13} />
                       </button>
                       <button
                         title="Move later"
-                        onClick={() => dispatch({ type: 'MOVE_TOMORROW_ORDER', id: task.id, direction: 1 })}
+                        onClick={() => dispatch({ type: moveOrderAction, id: task.id, direction: 1 })}
                         className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-black/[0.05] hover:text-ink"
                       >
                         <ArrowDownIcon size={13} />
                       </button>
                       <button
-                        title="Remove from tomorrow"
-                        onClick={() => dispatch({ type: 'TOGGLE_PLAN_TOMORROW', id: task.id })}
+                        title="Remove from plan"
+                        onClick={() => dispatch({ type: togglePlanAction, id: task.id })}
                         className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-black/[0.05] hover:text-ink"
                       >
                         <XIcon size={13} />

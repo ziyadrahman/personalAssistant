@@ -71,10 +71,18 @@ export function TodaysPlan() {
   const available = subtasks.filter((s) => !s.plannedToday && s.status !== 'Completed');
   const nowMin = nowMinutes();
 
+  const todayDateLabel = useMemo(() => {
+    return new Date().toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric'
+    });
+  }, []);
+
   return (
     <div className="mx-auto max-w-[1080px] px-10 py-9">
       <PageHeader
-        title="Today's Plan"
+        title={`Today's Plan — ${todayDateLabel}`}
         subtitle="Built automatically from your estimates. Nothing here is dragged by hand."
         actions={
         <>
