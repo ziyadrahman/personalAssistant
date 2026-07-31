@@ -21,6 +21,10 @@ interface State {
   timer: Timer;
   /** Minutes from midnight when the first task of today actually started. */
   dayActualStartMin: number | null;
+  /** Last active ISO date (yyyy-mm-dd) to detect day transitions */
+  lastActiveDate: string;
+  /** ISO date when evening planning was last saved */
+  eveningPlanSavedDate?: string | null;
 }
 
 type Action =
@@ -31,6 +35,12 @@ type Action =
 {type: 'SKIP';} |
 {type: 'TOGGLE_PLAN';id: string;} |
 {type: 'SET_PLAN';ids: string[];planned: boolean;} |
+{type: 'TOGGLE_PLAN_TOMORROW';id: string;} |
+{type: 'SET_PLAN_TOMORROW';ids: string[];planned: boolean;} |
+{type: 'MOVE_TOMORROW_ORDER';id: string;direction: -1 | 1;} |
+{type: 'SAVE_EVENING_PLAN';tomorrowDayStartMin?: number;tomorrowAvailableHours?: number;} |
+{type: 'CHECK_DATE_ROLLOVER';} |
+{type: 'FORCE_ROLLOVER_TOMORROW';} |
 {type: 'UPDATE_SUBTASK';id: string;patch: Partial<Subtask>;} |
 {type: 'ADD_SUBTASK';subtask: Subtask;} |
 {type: 'ADD_PROJECT';project: Project;mainTask: MainTask;} |
@@ -48,7 +58,8 @@ const initialState: State = {
   sessions: seed.sessions,
   settings: seed.settings,
   timer: { subtaskId: null, status: 'idle', segmentStart: null, accumulatedMs: 0, firstStartedAt: null },
-  dayActualStartMin: null
+  dayActualStartMin: null,
+  lastActiveDate: isoDate()
 };
 
 function elapsedOf(timer: Timer, now: number): number {
@@ -202,6 +213,92 @@ function reducer(state: State, action: Action): State {
         action.ids.includes(s.id) ? { ...s, plannedToday: action.planned } : s
         )
       };
+    case 'TOGGLE_PLAN_TOMORROW':
+      return {
+        ...state,
+        subtasks: state.subtasks.map((s) => s.id === action.id ? { ...s, plannedTomorrow: !s.plannedTomorrow } : s)
+      };
+    case 'SET_PLAN_TOMORROW':
+      return {
+        ...state,
+        subtasks: state.subtasks.map((s) =>
+        action.ids.includes(s.id) ? { ...s, plannedTomorrow: action.planned } : s
+        )
+      };
+    case 'MOVE_TOMORROW_ORDER':{
+        const plannedTom = state.subtasks.
+        filter((s) => s.plannedTomorrow).
+        sort((a, b) => (a.tomorrowOrder ?? a.order) - (b.tomorrowOrder ?? b.order));
+        const idx = plannedTom.findIndex((s) => s.id === action.id);
+        const swapIdx = idx + action.direction;
+        if (idx < 0 || swapIdx < 0 || swapIdx >= plannedTom.length) return state;
+        const a = plannedTom[idx];
+        const b = plannedTom[swapIdx];
+        const orderA = a.tomorrowOrder ?? a.order;
+        const orderB = b.tomorrowOrder ?? b.order;
+        return {
+          ...state,
+          subtasks: state.subtasks.map((s) =>
+          s.id === a.id ? { ...s, tomorrowOrder: orderB } : s.id === b.id ? { ...s, tomorrowOrder: orderA } : s
+          )
+        };
+      }
+    case 'SAVE_EVENING_PLAN':{
+        const patchSettings: Partial<Settings> = {};
+        if (action.tomorrowDayStartMin !== undefined) patchSettings.tomorrowDayStartMin = action.tomorrowDayStartMin;
+        if (action.tomorrowAvailableHours !== undefined) patchSettings.tomorrowAvailableHours = action.tomorrowAvailableHours;
+        return {
+          ...state,
+          settings: { ...state.settings, ...patchSettings },
+          eveningPlanSavedDate: isoDate()
+        };
+      }
+    case 'CHECK_DATE_ROLLOVER':
+    case 'FORCE_ROLLOVER_TOMORROW':{
+        const todayIso = isoDate();
+        const needsRollover = action.type === 'FORCE_ROLLOVER_TOMORROW' || state.lastActiveDate < todayIso;
+        if (!needsRollover) return state;
+
+        const hasTomorrowPlan = state.subtasks.some((s) => s.plannedTomorrow);
+
+        const updatedSubtasks = state.subtasks.map((s) => {
+          if (hasTomorrowPlan) {
+            const isTomorrowPlanned = !!s.plannedTomorrow;
+            return {
+              ...s,
+              plannedToday: isTomorrowPlanned,
+              plannedTomorrow: false,
+              order: isTomorrowPlanned ? (s.tomorrowOrder ?? s.order) : s.order,
+              workedMs: s.status === 'Completed' ? s.workedMs : 0,
+              status: s.status === 'Completed' ? ('Completed' as const) : ('Not Started' as const)
+            };
+          } else {
+            return {
+              ...s,
+              workedMs: s.status === 'Completed' ? s.workedMs : 0,
+              status: s.status === 'Completed' ? ('Completed' as const) : ('Not Started' as const)
+            };
+          }
+        });
+
+        const nextDayStartMin = state.settings.tomorrowDayStartMin ?? state.settings.dayStartMin;
+        const nextAvailableHours = state.settings.tomorrowAvailableHours ?? state.settings.availableHours;
+
+        return {
+          ...state,
+          subtasks: updatedSubtasks,
+          settings: {
+            ...state.settings,
+            dayStartMin: nextDayStartMin,
+            availableHours: nextAvailableHours,
+            tomorrowDayStartMin: undefined,
+            tomorrowAvailableHours: undefined
+          },
+          timer: { subtaskId: null, status: 'idle', segmentStart: null, accumulatedMs: 0, firstStartedAt: null },
+          dayActualStartMin: null,
+          lastActiveDate: todayIso
+        };
+      }
     case 'UPDATE_SUBTASK':
       return {
         ...state,
@@ -297,6 +394,7 @@ export interface Store extends State {
   dispatch: React.Dispatch<Action>;
   describe: (task: Subtask) => ReturnType<typeof describe>;
   plannedTasks: Subtask[];
+  tomorrowPlannedTasks: Subtask[];
   activeTask: Subtask | null;
   nextTask: Subtask | null;
   elapsedMs: number;
@@ -311,14 +409,22 @@ export function StoreProvider({ children }: {children: React.ReactNode;}) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    const t = window.setInterval(() => {
+      setNow(Date.now());
+      if (isoDate() > state.lastActiveDate) {
+        dispatch({ type: 'CHECK_DATE_ROLLOVER' });
+      }
+    }, 1000);
     return () => window.clearInterval(t);
-  }, []);
+  }, [state.lastActiveDate]);
 
   const describeFn = useCallback((task: Subtask) => describe(state, task), [state]);
 
   const value = useMemo<Store>(() => {
     const plannedTasks = state.subtasks.filter((s) => s.plannedToday).sort((a, b) => a.order - b.order);
+    const tomorrowPlannedTasks = state.subtasks.
+    filter((s) => s.plannedTomorrow).
+    sort((a, b) => (a.tomorrowOrder ?? a.order) - (b.tomorrowOrder ?? b.order));
     const activeTask = state.timer.subtaskId ?
     state.subtasks.find((s) => s.id === state.timer.subtaskId) ?? null :
     null;
@@ -336,6 +442,7 @@ export function StoreProvider({ children }: {children: React.ReactNode;}) {
       dispatch,
       describe: describeFn,
       plannedTasks,
+      tomorrowPlannedTasks,
       activeTask,
       nextTask,
       elapsedMs,

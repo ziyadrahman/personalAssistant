@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { StoreProvider } from './store/store';
 import { Sidebar } from './components/Sidebar';
@@ -6,6 +6,8 @@ import { CommandPalette } from './components/CommandPalette';
 import { Dashboard } from './pages/Dashboard';
 import { BrainDump } from './pages/BrainDump';
 import { TodaysPlan } from './pages/TodaysPlan';
+import { EveningPlanning } from './pages/EveningPlanning';
+import { TomorrowsPlan } from './pages/TomorrowsPlan';
 import { WorkMode } from './pages/WorkMode';
 import { History } from './pages/History';
 import { Analytics } from './pages/Analytics';
@@ -42,6 +44,8 @@ function Shell() {
           d: '/',
           b: '/brain-dump',
           t: '/today',
+          e: '/evening',
+          m: '/tomorrow',
           w: '/work',
           h: '/history',
           a: '/analytics',
@@ -72,6 +76,8 @@ function Shell() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/brain-dump" element={<BrainDump />} />
           <Route path="/today" element={<TodaysPlan />} />
+          <Route path="/evening" element={<EveningPlanning />} />
+          <Route path="/tomorrow" element={<TomorrowsPlan />} />
           <Route path="/work" element={<WorkMode />} />
           <Route path="/history" element={<History />} />
           <Route path="/analytics" element={<Analytics />} />

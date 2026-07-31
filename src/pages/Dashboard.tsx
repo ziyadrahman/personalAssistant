@@ -7,8 +7,10 @@ import {
   FlameIcon,
   HourglassIcon,
   ListChecksIcon,
+  MoonIcon,
   PauseIcon,
   PlayIcon,
+  SparklesIcon,
   TimerIcon,
   TrendingUpIcon } from
 'lucide-react';
@@ -24,6 +26,7 @@ export function Dashboard() {
     activeTask,
     nextTask,
     plannedTasks,
+    tomorrowPlannedTasks,
     elapsedMs,
     timer,
     settings,
@@ -62,10 +65,10 @@ export function Dashboard() {
     navigate('/work');
   };
 
+  const currentHour = new Date().getHours();
   const greeting = (() => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
+    if (currentHour < 12) return 'Good morning';
+    if (currentHour < 17) return 'Good afternoon';
     return 'Good evening';
   })();
 
@@ -77,7 +80,7 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-10 py-9">
-      <header className="mb-8 flex items-end justify-between gap-6">
+      <header className="mb-6 flex items-end justify-between gap-6">
         <div>
           <p className="text-[13px] text-ink-muted">
             {greeting}, {settings.userName}
@@ -87,13 +90,36 @@ export function Dashboard() {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => navigate('/today')}>Plan the day</Button>
+          <Button onClick={() => navigate('/today')}>Today's Plan</Button>
+          <Button onClick={() => navigate('/evening')}>
+            <MoonIcon size={14} /> Evening Planning
+          </Button>
           <Button variant="primary" size="lg" onClick={startWorking} className="pl-4">
             <PlayIcon size={15} fill="currentColor" />
             {activeTask ? 'Resume working' : 'Start Working'}
           </Button>
         </div>
       </header>
+
+      {/* Evening Banner if >= 6PM */}
+      {currentHour >= 18 && (
+        <div className="mb-6 flex items-center justify-between rounded-2xl bg-accent-soft p-4 text-[13px] text-accent">
+          <div className="flex items-center gap-2.5">
+            <MoonIcon size={18} />
+            <div>
+              <p className="font-semibold">Ready to wind down? Plan tomorrow's day.</p>
+              <p className="text-[12px] opacity-90">
+                {tomorrowPlannedTasks.length > 0
+                  ? `You have ${tomorrowPlannedTasks.length} tasks scheduled for tomorrow.`
+                  : 'Review today\'s work and pick tomorrow\'s tasks from Brain Dump.'}
+              </p>
+            </div>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => navigate('/evening')}>
+            <SparklesIcon size={13} /> {tomorrowPlannedTasks.length > 0 ? 'View Tomorrow\'s Plan' : 'Start Evening Planning'}
+          </Button>
+        </div>
+      )}
 
       {/* Current + Next */}
       <section className="grid grid-cols-[1.55fr_1fr] gap-4" aria-label="Focus">

@@ -41,7 +41,9 @@ export interface Subtask {
   nextAction: string;
   checklist: ChecklistItem[];
   plannedToday: boolean;
+  plannedTomorrow?: boolean;
   order: number;
+  tomorrowOrder?: number;
   /** Accumulated worked milliseconds for the current day. */
   workedMs: number;
 }
@@ -81,6 +83,8 @@ export interface Settings {
   /** minutes from midnight */
   dayStartMin: number;
   availableHours: number;
+  tomorrowDayStartMin?: number;
+  tomorrowAvailableHours?: number;
   autoStartNext: boolean;
   breakEveryMin: number;
   breakLengthMin: number;

@@ -8,9 +8,11 @@ import {
   CalendarRangeIcon,
   HistoryIcon,
   LayoutDashboardIcon,
+  MoonIcon,
   PlayIcon,
   SearchIcon,
   SettingsIcon,
+  SparklesIcon,
   TargetIcon } from
 'lucide-react';
 import { useStore } from '../store/store';
@@ -49,6 +51,8 @@ export function CommandPalette({ open, onClose }: {open: boolean;onClose: () => 
     { id: 'n1', label: 'Dashboard', icon: LayoutDashboardIcon, run: go('/'), group: 'Navigate', hint: 'G D' },
     { id: 'n2', label: 'Brain Dump', icon: BrainIcon, run: go('/brain-dump'), group: 'Navigate', hint: 'G B' },
     { id: 'n3', label: "Today's Plan", icon: CalendarRangeIcon, run: go('/today'), group: 'Navigate', hint: 'G T' },
+    { id: 'n-eve', label: 'Evening Planning', icon: MoonIcon, run: go('/evening'), group: 'Navigate', hint: 'G E' },
+    { id: 'n-tom', label: "Tomorrow's Plan", icon: SparklesIcon, run: go('/tomorrow'), group: 'Navigate', hint: 'G M' },
     { id: 'n4', label: 'Work Mode', icon: TargetIcon, run: go('/work'), group: 'Navigate', hint: 'G W' },
     { id: 'n5', label: 'History', icon: HistoryIcon, run: go('/history'), group: 'Navigate', hint: 'G H' },
     { id: 'n6', label: 'Analytics', icon: BarChart3Icon, run: go('/analytics'), group: 'Navigate', hint: 'G A' },

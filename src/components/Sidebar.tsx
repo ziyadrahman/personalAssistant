@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   BarChart3Icon,
@@ -7,7 +6,9 @@ import {
   CommandIcon,
   HistoryIcon,
   LayoutDashboardIcon,
+  MoonIcon,
   SettingsIcon,
+  SparklesIcon,
   TargetIcon } from
 'lucide-react';
 import { useStore } from '../store/store';
@@ -18,6 +19,8 @@ const nav = [
 { to: '/', label: 'Dashboard', icon: LayoutDashboardIcon, key: 'D', end: true },
 { to: '/brain-dump', label: 'Brain Dump', icon: BrainIcon, key: 'B' },
 { to: '/today', label: "Today's Plan", icon: CalendarRangeIcon, key: 'T' },
+{ to: '/evening', label: 'Evening Planning', icon: MoonIcon, key: 'E' },
+{ to: '/tomorrow', label: "Tomorrow's Plan", icon: SparklesIcon, key: 'M' },
 { to: '/work', label: 'Work Mode', icon: TargetIcon, key: 'W' },
 { to: '/history', label: 'History', icon: HistoryIcon, key: 'H' },
 { to: '/analytics', label: 'Analytics', icon: BarChart3Icon, key: 'A' },
