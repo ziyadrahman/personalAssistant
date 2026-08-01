@@ -10,14 +10,12 @@ export function Card({
   className,
   children,
   as: Tag = 'div'
-
-
-
-
-}: {className?: string;children: React.ReactNode;as?: 'div' | 'section' | 'article';}) {
+}: { className?: string; children: React.ReactNode; as?: 'div' | 'section' | 'article' }) {
   return (
-    <Tag className={cn('rounded-2xl bg-surface shadow-card', className)}>{children}</Tag>);
-
+    <Tag className={cn('rounded-2xl border border-white/[0.08] bg-surface/80 backdrop-blur-xl shadow-card transition-all duration-200 hover:border-white/[0.14]', className)}>
+      {children}
+    </Tag>
+  );
 }
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -27,37 +25,41 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = 'secondary', size = 'md', className, ...props }: ButtonProps) {
   const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-line focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-40 disabled:pointer-events-none';
+    'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-40 disabled:pointer-events-none active:scale-[0.98]';
   const sizes = {
     sm: 'h-8 px-3 text-[13px]',
     md: 'h-9 px-3.5 text-sm',
     lg: 'h-11 px-5 text-[15px]'
   };
   const variants = {
-    primary: 'bg-ink text-white hover:bg-black',
-    secondary: 'bg-surface text-ink-soft ring-1 ring-line hover:bg-canvas hover:text-ink',
-    ghost: 'text-ink-muted hover:bg-black/[0.04] hover:text-ink',
-    danger: 'bg-signal-criticalSoft text-signal-critical hover:bg-[#f7e2e0]'
+    primary:
+      'bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 text-white shadow-[0_0_20px_rgba(139,92,246,0.3)] hover:shadow-[0_0_25px_rgba(139,92,246,0.5)] border border-violet-400/30 hover:border-violet-300/50',
+    secondary:
+      'bg-white/[0.04] text-ink-soft border border-white/[0.09] hover:bg-white/[0.08] hover:text-ink hover:border-white/[0.16] shadow-sm',
+    ghost:
+      'text-ink-muted hover:bg-white/[0.06] hover:text-ink',
+    danger:
+      'bg-rose-500/15 text-rose-300 border border-rose-500/20 hover:bg-rose-500/25 hover:text-rose-200'
   };
   return <button className={cn(base, sizes[size], variants[variant], className)} {...props} />;
 }
 
-export function Kbd({ children }: {children: React.ReactNode;}) {
+export function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-[5px] bg-black/[0.05] px-1.5 font-sans text-[11px] font-medium text-ink-muted">
+    <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-[5px] bg-white/[0.08] border border-white/[0.1] px-1.5 font-sans text-[11px] font-medium text-ink-muted shadow-inner">
       {children}
-    </kbd>);
-
+    </kbd>
+  );
 }
 
 const priorityStyles: Record<Priority, string> = {
-  Critical: 'bg-signal-criticalSoft text-signal-critical',
-  High: 'bg-signal-highSoft text-signal-high',
-  Medium: 'bg-signal-mediumSoft text-signal-medium',
-  Low: 'bg-signal-lowSoft text-signal-low'
+  Critical: 'bg-rose-500/15 text-rose-400 border border-rose-500/20',
+  High: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
+  Medium: 'bg-sky-500/15 text-sky-400 border border-sky-500/20',
+  Low: 'bg-slate-500/15 text-slate-400 border border-slate-500/20'
 };
 
-export function PriorityTag({ priority, className }: {priority: Priority;className?: string;}) {
+export function PriorityTag({ priority, className }: { priority: Priority; className?: string }) {
   return (
     <span
       className={cn(
@@ -65,20 +67,19 @@ export function PriorityTag({ priority, className }: {priority: Priority;classNa
         priorityStyles[priority],
         className
       )}>
-      
       {priority}
-    </span>);
-
+    </span>
+  );
 }
 
 const statusStyles: Record<Status, string> = {
-  'Not Started': 'bg-signal-lowSoft text-ink-muted',
-  'In Progress': 'bg-accent-soft text-accent',
-  Paused: 'bg-signal-highSoft text-signal-high',
-  Completed: 'bg-signal-doneSoft text-signal-done'
+  'Not Started': 'bg-slate-500/15 text-slate-400 border border-slate-500/20',
+  'In Progress': 'bg-violet-500/20 text-violet-300 border border-violet-500/30 shadow-[0_0_10px_rgba(139,92,246,0.2)]',
+  Paused: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
+  Completed: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
 };
 
-export function StatusTag({ status, className }: {status: Status;className?: string;}) {
+export function StatusTag({ status, className }: { status: Status; className?: string }) {
   return (
     <span
       className={cn(
@@ -86,37 +87,31 @@ export function StatusTag({ status, className }: {status: Status;className?: str
         statusStyles[status],
         className
       )}>
-      
-      {status === 'In Progress' &&
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden />
-      }
+      {status === 'In Progress' && (
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-400 shadow-[0_0_6px_#a78bfa]" aria-hidden />
+      )}
       {status}
-    </span>);
-
+    </span>
+  );
 }
 
-export function Chip({ children, className }: {children: React.ReactNode;className?: string;}) {
+export function Chip({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md bg-black/[0.035] px-1.5 py-0.5 text-[11px] text-ink-muted',
+        'inline-flex items-center rounded-md bg-white/[0.05] border border-white/[0.07] px-1.5 py-0.5 text-[11px] text-ink-muted',
         className
       )}>
-      
       {children}
-    </span>);
-
+    </span>
+  );
 }
 
 export function PageHeader({
   title,
   subtitle,
   actions
-
-
-
-
-}: {title: string;subtitle?: string;actions?: React.ReactNode;}) {
+}: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
     <header className="mb-8 flex items-end justify-between gap-6">
       <div>
@@ -124,19 +119,15 @@ export function PageHeader({
         {subtitle && <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </header>);
-
+    </header>
+  );
 }
 
 export function Field({
   label,
   children,
   hint
-
-
-
-
-}: {label: string;children: React.ReactNode;hint?: string;}) {
+}: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.07em] text-ink-faint">
@@ -144,12 +135,12 @@ export function Field({
       </span>
       {children}
       {hint && <span className="mt-1.5 block text-xs text-ink-muted">{hint}</span>}
-    </label>);
-
+    </label>
+  );
 }
 
 export const inputClass =
-'w-full rounded-xl bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent-line';
+  'w-full rounded-xl bg-black/40 px-3 py-2 text-sm text-ink border border-white/10 placeholder:text-ink-faint focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition-all duration-150';
 
 export function Select({
   className,
@@ -157,10 +148,10 @@ export function Select({
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(inputClass, 'appearance-none pr-8', className)} {...props}>
+    <select className={cn(inputClass, 'appearance-none pr-8 bg-black/50', className)} {...props}>
       {children}
-    </select>);
-
+    </select>
+  );
 }
 
 export function EmptyState({
@@ -168,28 +159,23 @@ export function EmptyState({
   title,
   body,
   action
-
-
-
-
-
-}: {icon?: React.ReactNode;title: string;body?: string;action?: React.ReactNode;}) {
+}: { icon?: React.ReactNode; title: string; body?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-lineStrong px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.01] px-6 py-16 text-center">
       {icon && <div className="mb-3 text-ink-faint">{icon}</div>}
       <p className="text-[15px] font-medium text-ink">{title}</p>
       {body && <p className="mt-1.5 max-w-sm text-sm text-ink-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
-    </div>);
-
+    </div>
+  );
 }
 
-export function AreaDot({ color }: {color: string;}) {
+export function AreaDot({ color }: { color: string }) {
   return (
     <span
-      className="inline-block h-2 w-2 shrink-0 rounded-full"
+      className="inline-block h-2 w-2 shrink-0 rounded-full shadow-[0_0_6px_currentColor]"
       style={{ backgroundColor: color }}
-      aria-hidden />);
-
-
+      aria-hidden
+    />
+  );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckIcon, MinimizeIcon, PauseIcon, PlayIcon, SkipForwardIcon } from 'lucide-react';
@@ -37,8 +37,8 @@ export function WorkMode() {
     const candidate = plannedTasks.find((t) => t.status !== 'Completed');
     return (
       <div className="flex h-full w-full flex-col items-center justify-center bg-canvas px-6 text-center">
-        <p className="text-[15px] font-medium text-ink">No active task.</p>
-        <p className="mt-1.5 max-w-sm text-sm text-ink-muted">
+        <p className="text-[15px] font-medium text-slate-100">No active task.</p>
+        <p className="mt-1.5 max-w-sm text-sm text-slate-400">
           Plan your day or choose your first task to enter focus.
         </p>
         <div className="mt-6 flex gap-2">
@@ -47,12 +47,11 @@ export function WorkMode() {
             variant="primary"
             disabled={!candidate}
             onClick={() => candidate && dispatch({ type: 'START', id: candidate.id })}>
-            
             <PlayIcon size={14} fill="currentColor" /> Start {candidate ? candidate.title : 'working'}
           </Button>
         </div>
-      </div>);
-
+      </div>
+    );
   }
 
   const meta = describe(activeTask);
@@ -60,7 +59,7 @@ export function WorkMode() {
   const remainingMin = activeTask.estimateMin - elapsedMin;
   const eta = nowMinutes() + Math.max(0, remainingMin);
   const over = remainingMin < 0;
-  const progress = Math.min(100, elapsedMin / activeTask.estimateMin * 100);
+  const progress = Math.min(100, (elapsedMin / activeTask.estimateMin) * 100);
   const doneChecks = activeTask.checklist.filter((c) => c.done).length;
 
   const finish = () => {
@@ -73,121 +72,121 @@ export function WorkMode() {
     <div className="relative flex h-full min-h-full w-full flex-col bg-canvas">
       <button
         onClick={() => navigate('/')}
-        className="absolute right-6 top-6 z-10 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-ink-faint transition-colors hover:bg-black/[0.04] hover:text-ink">
-        
+        className="absolute right-6 top-6 z-10 flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12px] text-slate-400 transition-all hover:bg-white/[0.08] hover:text-slate-200">
         <MinimizeIcon size={13} /> Exit focus <Kbd>esc</Kbd>
       </button>
 
       <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col justify-center px-10 py-16">
-        <div className="flex items-center gap-2 text-[12px] text-ink-muted">
+        <div className="flex items-center gap-2 text-[12px] text-slate-400">
           <AreaDot color={meta.areaColor} />
           {meta.area} · {meta.project} · {meta.mainTask}
           <PriorityTag priority={activeTask.priority} className="ml-1" />
         </div>
 
-        <h1 className="mt-3 text-[34px] font-semibold leading-[1.15] tracking-[-0.025em] text-ink">
+        <h1 className="mt-3 text-[34px] font-semibold leading-[1.15] tracking-[-0.025em] text-slate-100">
           {activeTask.title}
         </h1>
-        {activeTask.description &&
-        <p className="mt-3 max-w-[62ch] text-[14px] leading-relaxed text-ink-soft">
+        {activeTask.description && (
+          <p className="mt-3 max-w-[62ch] text-[14px] leading-relaxed text-slate-300">
             {activeTask.description}
           </p>
-        }
+        )}
 
-        {activeTask.nextAction &&
-        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-surface p-4 shadow-card">
-            <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-ink-faint">
+        {activeTask.nextAction && (
+          <div className="mt-6 flex items-start gap-3 rounded-2xl border border-white/[0.09] bg-surface/90 backdrop-blur-xl p-4 shadow-card">
+            <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/80">
               Next action
             </span>
-            <p className="flex-1 text-[14px] leading-relaxed text-ink">{activeTask.nextAction}</p>
+            <p className="flex-1 text-[14px] leading-relaxed text-slate-100">{activeTask.nextAction}</p>
           </div>
-        }
+        )}
 
         <div className="mt-8 grid grid-cols-[1fr_320px] items-start gap-10">
           {/* Checklist */}
           <div>
             <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-faint">
+              <h2 className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">
                 Checklist
               </h2>
-              {activeTask.checklist.length > 0 &&
-              <span className="text-[12px] text-ink-muted">
+              {activeTask.checklist.length > 0 && (
+                <span className="text-[12px] text-slate-400">
                   {doneChecks}/{activeTask.checklist.length}
                 </span>
-              }
+              )}
             </div>
-            {activeTask.checklist.length === 0 ?
-            <p className="text-[13px] text-ink-muted">No checklist for this task — just execute.</p> :
-
-            <ul className="space-y-1">
-                {activeTask.checklist.map((c) =>
-              <li key={c.id}>
+            {activeTask.checklist.length === 0 ? (
+              <p className="text-[13px] text-slate-400">No checklist for this task — just execute.</p>
+            ) : (
+              <ul className="space-y-1">
+                {activeTask.checklist.map((c) => (
+                  <li key={c.id}>
                     <button
-                  onClick={() => dispatch({ type: 'TOGGLE_CHECK', id: activeTask.id, itemId: c.id })}
-                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-black/[0.03]">
-                  
+                      onClick={() => dispatch({ type: 'TOGGLE_CHECK', id: activeTask.id, itemId: c.id })}
+                      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/[0.04]">
                       <span
-                    className={cn(
-                      'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border transition-colors',
-                      c.done ? 'border-ink bg-ink text-white' : 'border-lineStrong bg-surface'
-                    )}>
-                    
+                        className={cn(
+                          'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border transition-all duration-150',
+                          c.done
+                            ? 'border-violet-500 bg-violet-600 text-white shadow-[0_0_8px_rgba(139,92,246,0.4)]'
+                            : 'border-white/20 bg-black/40 hover:border-white/40'
+                        )}>
                         {c.done && <CheckIcon size={12} strokeWidth={3} />}
                       </span>
                       <span
-                    className={cn(
-                      'text-[14px]',
-                      c.done ? 'text-ink-faint line-through' : 'text-ink-soft'
-                    )}>
-                    
+                        className={cn('text-[14px]', c.done ? 'text-slate-500 line-through' : 'text-slate-200')}>
                         {c.text}
                       </span>
                     </button>
                   </li>
-              )}
+                ))}
               </ul>
-            }
+            )}
           </div>
 
           {/* Timer */}
-          <div className="rounded-2xl bg-surface p-6 shadow-card">
-            <p className="tabular font-mono text-[54px] font-medium leading-none tracking-[-0.03em] text-ink">
+          <div className="rounded-2xl border border-white/12 bg-surface/90 backdrop-blur-xl p-6 shadow-card">
+            <p className="tabular font-mono text-[54px] font-medium leading-none tracking-[-0.03em] text-violet-200">
               {fmtStopwatch(elapsedMs)}
             </p>
-            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.05]">
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-black/40">
               <motion.div
-                className={cn('h-full rounded-full', over ? 'bg-signal-critical' : 'bg-accent')}
+                className={cn(
+                  'h-full rounded-full',
+                  over
+                    ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]'
+                    : 'bg-gradient-to-r from-violet-500 to-indigo-500 shadow-[0_0_10px_rgba(139,92,246,0.5)]'
+                )}
                 animate={{ width: `${progress}%` }}
-                transition={{ duration: 0.4, ease: 'linear' }} />
-              
+                transition={{ duration: 0.4, ease: 'linear' }}
+              />
             </div>
             <dl className="mt-4 space-y-1.5 text-[12px]">
               <div className="flex justify-between">
-                <dt className="text-ink-muted">Estimated</dt>
-                <dd className="text-ink">{fmtDuration(activeTask.estimateMin)}</dd>
+                <dt className="text-slate-400">Estimated</dt>
+                <dd className="text-slate-200">{fmtDuration(activeTask.estimateMin)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-ink-muted">Estimated finish</dt>
-                <dd className="text-ink">{fmtClock(eta)}</dd>
+                <dt className="text-slate-400">Estimated finish</dt>
+                <dd className="text-slate-200">{fmtClock(eta)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-ink-muted">{over ? 'Over by' : 'Remaining'}</dt>
-                <dd className={over ? 'text-signal-critical' : 'text-ink'}>
+                <dt className="text-slate-400">{over ? 'Over by' : 'Remaining'}</dt>
+                <dd className={over ? 'text-rose-400' : 'text-slate-200'}>
                   {fmtDuration(Math.abs(remainingMin))}
                 </dd>
               </div>
             </dl>
 
             <div className="mt-5 grid grid-cols-2 gap-2">
-              {timer.status === 'running' ?
-              <Button onClick={() => dispatch({ type: 'PAUSE' })}>
+              {timer.status === 'running' ? (
+                <Button onClick={() => dispatch({ type: 'PAUSE' })}>
                   <PauseIcon size={13} /> Pause
-                </Button> :
-
-              <Button onClick={() => dispatch({ type: 'RESUME' })}>
+                </Button>
+              ) : (
+                <Button onClick={() => dispatch({ type: 'RESUME' })}>
                   <PlayIcon size={13} /> Resume
                 </Button>
-              }
+              )}
               <Button onClick={() => dispatch({ type: 'SKIP' })}>
                 <SkipForwardIcon size={13} /> Skip
               </Button>
@@ -195,63 +194,61 @@ export function WorkMode() {
                 <CheckIcon size={14} /> Finish task
               </Button>
             </div>
-            <p className="mt-3 text-center text-[11px] text-ink-faint">
+            <p className="mt-3 text-center text-[11px] text-slate-500">
               <Kbd>space</Kbd> pause · <Kbd>F</Kbd> finish · <Kbd>S</Kbd> skip
             </p>
           </div>
         </div>
 
         {/* Next preview */}
-        <div className="mt-10 border-t border-line pt-5">
-          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-ink-faint">Up next</p>
-          {nextTask ?
-          <div className="mt-2 flex items-center gap-3">
-              <p className="text-[14px] text-ink">{nextTask.title}</p>
-              <span className="text-[12px] text-ink-muted">
+        <div className="mt-10 border-t border-white/[0.08] pt-5">
+          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-400">Up next</p>
+          {nextTask ? (
+            <div className="mt-2 flex items-center gap-3">
+              <p className="text-[14px] text-slate-100">{nextTask.title}</p>
+              <span className="text-[12px] text-slate-400">
                 {describe(nextTask).project} · {fmtDuration(nextTask.estimateMin)}
               </span>
-              {settings.autoStartNext &&
-            <span className="text-[11px] text-ink-faint">starts automatically when you finish</span>
-            }
-            </div> :
-
-          <p className="mt-2 text-[13px] text-ink-muted">Last task of the day. Finish strong.</p>
-          }
+              {settings.autoStartNext && (
+                <span className="text-[11px] text-violet-400/80">starts automatically when you finish</span>
+              )}
+            </div>
+          ) : (
+            <p className="mt-2 text-[13px] text-slate-400">Last task of the day. Finish strong.</p>
+          )}
         </div>
       </div>
 
       <AnimatePresence>
-        {finishing &&
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.12 }}
-          className="fixed inset-0 z-40 flex items-center justify-center bg-ink/25 px-4 backdrop-blur-[2px]"
-          onMouseDown={() => setFinishing(false)}>
-          
+        {finishing && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12 }}
+            className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4 backdrop-blur-md"
+            onMouseDown={() => setFinishing(false)}>
             <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.14 }}
-            className="w-full max-w-[460px] rounded-2xl bg-surface p-6 shadow-pop"
-            onMouseDown={(e) => e.stopPropagation()}>
-            
-              <h2 className="text-[15px] font-medium text-ink">Finish “{activeTask.title}”</h2>
-              <p className="mt-1.5 text-[13px] text-ink-muted">
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.14 }}
+              className="w-full max-w-[460px] rounded-2xl border border-white/12 bg-[#121422]/95 backdrop-blur-2xl p-6 shadow-pop"
+              onMouseDown={(e) => e.stopPropagation()}>
+              <h2 className="text-[15px] font-medium text-slate-100">Finish “{activeTask.title}”</h2>
+              <p className="mt-1.5 text-[13px] text-slate-400">
                 Logged {fmtDuration(elapsedMin)} against a {fmtDuration(activeTask.estimateMin)} estimate (
                 {remainingMin < 0 ? `+${fmtDuration(-remainingMin)} over` : `${fmtDuration(remainingMin)} under`}
                 ).
               </p>
               <textarea
-              autoFocus
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              placeholder="Notes for history (optional)…"
-              className="mt-4 w-full resize-none rounded-xl bg-canvas px-3 py-2.5 text-sm text-ink ring-1 ring-line placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent-line" />
-            
+                autoFocus
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+                placeholder="Notes for history (optional)…"
+                className="mt-4 w-full resize-none rounded-xl bg-black/40 px-3 py-2.5 text-sm text-slate-100 border border-white/10 placeholder:text-slate-500 focus:outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30"
+              />
               <div className="mt-4 flex justify-end gap-2">
                 <Button onClick={() => setFinishing(false)}>Cancel</Button>
                 <Button variant="primary" onClick={finish}>
@@ -261,8 +258,8 @@ export function WorkMode() {
               </div>
             </motion.div>
           </motion.div>
-        }
+        )}
       </AnimatePresence>
-    </div>);
-
+    </div>
+  );
 }

@@ -166,14 +166,14 @@ export function Analytics() {
         <ChartCard title="Focus time by day" sub="Minutes logged, last 14 days">
           <ResponsiveContainer width="100%" height={210}>
             <BarChart data={focusByDay} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
-              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#ECECE8" />
+              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="rgba(255, 255, 255, 0.08)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axisTick} />
               <YAxis tickLine={false} axisLine={false} tick={axisTick} width={44} />
               <Tooltip {...tooltipProps} formatter={(v: number) => [fmtDuration(v), 'Focus']} />
               <Bar dataKey="minutes" radius={[5, 5, 0, 0]} maxBarSize={22}>
-                {focusByDay.map((d, i) =>
-                <Cell key={i} fill={i === focusByDay.length - 1 ? '#5B57D1' : '#D9D8D4'} />
-                )}
+                {focusByDay.map((_d, i) => (
+                  <Cell key={i} fill={i === focusByDay.length - 1 ? '#A78BFA' : 'rgba(255, 255, 255, 0.14)'} />
+                ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -182,11 +182,11 @@ export function Analytics() {
         <ChartCard title="Completed tasks by week" sub="Sessions finished per week">
           <ResponsiveContainer width="100%" height={210}>
             <BarChart data={tasksByWeek} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
-              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#ECECE8" />
+              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="rgba(255, 255, 255, 0.08)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axisTick} />
               <YAxis tickLine={false} axisLine={false} tick={axisTick} width={44} allowDecimals={false} />
               <Tooltip {...tooltipProps} formatter={(v: number) => [`${v} tasks`, 'Completed']} />
-              <Bar dataKey="tasks" fill="#191919" radius={[5, 5, 0, 0]} maxBarSize={28} />
+              <Bar dataKey="tasks" fill="#38BDF8" radius={[5, 5, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -194,84 +194,83 @@ export function Analytics() {
         <ChartCard title="Actual vs estimated time" sub="How honest your estimates are">
           <ResponsiveContainer width="100%" height={210}>
             <LineChart data={estimateVsActual} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
-              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#ECECE8" />
+              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="rgba(255, 255, 255, 0.08)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axisTick} />
               <YAxis tickLine={false} axisLine={false} tick={axisTick} width={44} />
               <Tooltip {...tooltipProps} formatter={(v: number, n: string) => [fmtDuration(v), n === 'actual' ? 'Actual' : 'Estimated']} />
               <Line
                 type="monotone"
                 dataKey="estimated"
-                stroke="#B6B6B0"
+                stroke="#64748B"
                 strokeWidth={1.5}
                 strokeDasharray="4 4"
-                dot={false} />
-              
-              <Line type="monotone" dataKey="actual" stroke="#5B57D1" strokeWidth={2} dot={false} />
+                dot={false}
+              />
+              <Line type="monotone" dataKey="actual" stroke="#A78BFA" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
-          <div className="mt-3 flex gap-4 text-[11px] text-ink-muted">
+          <div className="mt-3 flex gap-4 text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-accent" /> Actual
+              <span className="h-0.5 w-4 rounded bg-violet-400" /> Actual
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-ink-faint" /> Estimated
+              <span className="h-0.5 w-4 rounded bg-slate-500" /> Estimated
             </span>
           </div>
         </ChartCard>
 
         <ChartCard title="Project progress" sub="Subtasks completed per project">
           <ul className="space-y-4 pt-1">
-            {projectProgress.map((p) =>
-            <li key={p.name}>
+            {projectProgress.map((p) => (
+              <li key={p.name}>
                 <div className="mb-1.5 flex items-baseline justify-between text-[12px]">
-                  <span className="text-ink">{p.name}</span>
-                  <span className="text-ink-muted">
+                  <span className="text-slate-100 font-medium">{p.name}</span>
+                  <span className="text-slate-400">
                     {p.done}/{p.total} · {fmtDuration(p.logged)} logged
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.05]">
-                  <div className="h-full rounded-full bg-ink" style={{ width: `${Math.max(2, p.pct)}%` }} />
+                <div className="h-1.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-black/40">
+                  <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-500 shadow-[0_0_8px_rgba(139,92,246,0.4)]" style={{ width: `${Math.max(2, p.pct)}%` }} />
                 </div>
               </li>
-            )}
+            ))}
           </ul>
         </ChartCard>
       </section>
-    </div>);
-
+    </div>
+  );
 }
 
-const axisTick = { fill: '#B6B6B0', fontSize: 11 };
+const axisTick = { fill: '#64748B', fontSize: 11 };
 const tooltipProps = {
-  cursor: { fill: 'rgba(0,0,0,0.03)' },
+  cursor: { fill: 'rgba(255, 255, 255, 0.04)' },
   contentStyle: {
+    backgroundColor: 'rgba(24, 27, 40, 0.95)',
+    backdropFilter: 'blur(16px)',
     borderRadius: 12,
-    border: 'none',
-    boxShadow: '0 12px 36px -12px rgba(25,25,25,0.22), 0 0 0 1px rgba(25,25,25,0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.12)',
+    boxShadow: '0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 20px rgba(167, 139, 250, 0.1)',
+    color: '#F8FAFC',
     fontSize: 12,
-    padding: '8px 10px'
+    padding: '8px 12px'
   },
-  labelStyle: { color: '#8A8A85', marginBottom: 2 }
+  labelStyle: { color: '#94A3B8', marginBottom: 2 }
 };
 
 function ChartCard({
   title,
   sub,
   children
-
-
-
-
-}: {title: string;sub: string;children: React.ReactNode;}) {
+}: { title: string; sub: string; children: React.ReactNode }) {
   return (
     <Card className="p-5">
       <div className="mb-4">
-        <h2 className="text-[13px] font-medium text-ink">{title}</h2>
-        <p className="mt-0.5 text-[12px] text-ink-muted">{sub}</p>
+        <h2 className="text-[13px] font-medium text-slate-100">{title}</h2>
+        <p className="mt-0.5 text-[12px] text-slate-400">{sub}</p>
       </div>
       {children}
-    </Card>);
-
+    </Card>
+  );
 }
 
 function Stat({
@@ -281,34 +280,33 @@ function Stat({
   sub,
   progress,
   tone
-
-
-
-
-
-
-
-}: {icon: React.ElementType;label: string;value: string;sub?: string;progress?: number;tone?: 'good' | 'bad';}) {
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+  sub?: string;
+  progress?: number;
+  tone?: 'good' | 'bad';
+}) {
   return (
     <Card className="p-5">
-      <div className="flex items-center gap-1.5 text-ink-faint">
+      <div className="flex items-center gap-1.5 text-violet-400/80">
         <Icon size={13} />
         <p className="text-[10px] font-medium uppercase tracking-[0.08em]">{label}</p>
       </div>
       <p
         className={cn(
           'mt-2.5 text-[26px] font-semibold leading-none tracking-[-0.02em]',
-          tone === 'bad' ? 'text-signal-critical' : 'text-ink'
+          tone === 'bad' ? 'text-rose-400' : 'text-slate-100'
         )}>
-        
         {value}
       </p>
-      {sub && <p className="mt-1.5 text-[12px] text-ink-muted">{sub}</p>}
-      {progress !== undefined &&
-      <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-black/[0.05]">
-          <div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, progress)}%` }} />
+      {sub && <p className="mt-1.5 text-[12px] text-slate-400">{sub}</p>}
+      {progress !== undefined && (
+        <div className="mt-3 h-1 w-full overflow-hidden rounded-full border border-white/[0.08] bg-black/40">
+          <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-400 shadow-[0_0_8px_rgba(139,92,246,0.4)]" style={{ width: `${Math.min(100, progress)}%` }} />
         </div>
-      }
-    </Card>);
-
+      )}
+    </Card>
+  );
 }

@@ -191,213 +191,210 @@ export function BrainDump() {
             Clear
           </Button>
         }
-        <div className="flex items-center gap-0.5 rounded-xl bg-surface p-0.5 shadow-card">
+        <div className="flex items-center gap-0.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-0.5 shadow-card">
           <ViewTab active={view === 'table'} onClick={() => setView('table')} icon={ListIcon} label="Table" />
           <ViewTab
             active={view === 'kanban'}
             onClick={() => setView('kanban')}
             icon={ColumnsIcon}
-            label="Kanban" />
-          
+            label="Kanban"
+          />
         </div>
       </div>
 
-      {filtered.length === 0 ?
-      <EmptyState
-        title="Nothing here."
-        body="Adjust the filters, or capture the next thing on your mind above." /> :
-
-      view === 'table' ?
-      <div className="space-y-4">
-          {grouped.map(({ area, projects: areaProjects }) =>
-        <Card key={area.id} className="overflow-hidden">
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="Nothing here."
+          body="Adjust the filters, or capture the next thing on your mind above."
+        />
+      ) : view === 'table' ? (
+        <div className="space-y-4">
+          {grouped.map(({ area, projects: areaProjects }) => (
+            <Card key={area.id} className="overflow-hidden">
               <button
-            onClick={() => setCollapsed((c) => ({ ...c, [area.id]: !c[area.id] }))}
-            className="flex w-full items-center gap-2.5 px-5 py-3.5 text-left">
-            
+                onClick={() => setCollapsed((c) => ({ ...c, [area.id]: !c[area.id] }))}
+                className="flex w-full items-center gap-2.5 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.02]">
                 <ChevronDownIcon
-              size={14}
-              className={cn('text-ink-faint transition-transform', collapsed[area.id] && '-rotate-90')} />
-            
+                  size={14}
+                  className={cn('text-slate-400 transition-transform', collapsed[area.id] && '-rotate-90')}
+                />
                 <AreaDot color={area.color} />
-                <span className="text-[13px] font-medium text-ink">{area.name}</span>
-                <span className="text-[12px] text-ink-faint">
+                <span className="text-[13px] font-medium text-slate-100">{area.name}</span>
+                <span className="text-[12px] text-slate-400">
                   {areaProjects.reduce(
-                (sum, p) => sum + p.mains.reduce((s, m) => s + m.tasks.length, 0),
-                0
-              )}{' '}
+                    (sum, p) => sum + p.mains.reduce((s, m) => s + m.tasks.length, 0),
+                    0
+                  )}{' '}
                   tasks
                 </span>
               </button>
               {!collapsed[area.id] &&
-          areaProjects.map(({ project, mains }) =>
-          <div key={project.id} className="border-t border-line">
-                    <div className="flex items-baseline gap-2 bg-canvas/60 px-5 py-2">
-                      <span className="text-[12px] font-medium text-ink-soft">{project.name}</span>
+                areaProjects.map(({ project, mains }) => (
+                  <div key={project.id} className="border-t border-white/[0.08]">
+                    <div className="flex items-baseline gap-2 bg-black/40 border-b border-white/[0.06] px-5 py-2">
+                      <span className="text-[12px] font-medium text-slate-300">{project.name}</span>
                     </div>
-                    {mains.map(({ main, tasks }) =>
-            <div key={main.id}>
-                        <div className="px-5 pb-1 pt-3 text-[11px] uppercase tracking-[0.06em] text-ink-faint">
+                    {mains.map(({ main, tasks }) => (
+                      <div key={main.id}>
+                        <div className="px-5 pb-1 pt-3 text-[11px] uppercase tracking-[0.06em] text-violet-400/80">
                           {main.name}
                         </div>
                         <ul className="px-2 pb-2">
-                          {tasks.map((t) =>
-                <TableRow key={t.id} task={t} onOpen={() => setOpenTaskId(t.id)} />
-                )}
+                          {tasks.map((t) => (
+                            <TableRow key={t.id} task={t} onOpen={() => setOpenTaskId(t.id)} />
+                          ))}
                         </ul>
                       </div>
-            )}
+                    ))}
                   </div>
-          )}
+                ))}
             </Card>
-        )}
-        </div> :
-
-      <div className="grid grid-cols-4 gap-4">
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-4 gap-4">
           {statuses.map((status) => {
-          const cards = filtered.
-          filter((t) => t.status === status).
-          sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
-          return (
-            <section key={status} className="rounded-2xl bg-black/[0.022] p-2">
+            const cards = filtered
+              .filter((t) => t.status === status)
+              .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
+            return (
+              <section key={status} className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-2">
                 <div className="flex items-center justify-between px-2.5 py-2">
-                  <h2 className="text-[12px] font-medium text-ink-soft">{status}</h2>
-                  <span className="text-[11px] text-ink-faint">{cards.length}</span>
+                  <h2 className="text-[12px] font-medium text-slate-300">{status}</h2>
+                  <span className="text-[11px] text-slate-400">{cards.length}</span>
                 </div>
                 <ul className="space-y-2">
                   {cards.map((t) => {
-                  const meta = describe(t);
-                  const idx = statuses.indexOf(t.status);
-                  return (
-                    <li key={t.id}>
-                        <div className="group rounded-xl bg-surface p-3 shadow-card">
+                    const meta = describe(t);
+                    const idx = statuses.indexOf(t.status);
+                    return (
+                      <li key={t.id}>
+                        <div className="group rounded-xl border border-white/[0.08] bg-surface/80 backdrop-blur-md p-3 shadow-card transition-all duration-150 hover:border-white/[0.14]">
                           <button onClick={() => setOpenTaskId(t.id)} className="w-full text-left">
-                            <p className="text-[13px] leading-snug text-ink">{t.title}</p>
-                            <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] text-ink-muted">
+                            <p className="text-[13px] leading-snug text-slate-100">{t.title}</p>
+                            <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] text-slate-400">
                               <AreaDot color={meta.areaColor} />
                               {meta.project}
                             </p>
                             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                               <PriorityTag priority={t.priority} />
                               <Chip>{fmtDuration(t.estimateMin)}</Chip>
-                              {t.plannedToday && <Chip className="bg-accent-soft text-accent">Today</Chip>}
+                              {t.plannedToday && (
+                                <Chip className="bg-violet-500/20 text-violet-300 border border-violet-500/30">
+                                  Today
+                                </Chip>
+                              )}
                             </div>
                           </button>
                           <div className="mt-2 flex items-center justify-between opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                             <button
-                            disabled={idx === 0}
-                            onClick={() =>
-                            dispatch({
-                              type: 'UPDATE_SUBTASK',
-                              id: t.id,
-                              patch: { status: statuses[idx - 1] }
-                            })
-                            }
-                            className="flex h-6 w-6 items-center justify-center rounded-md text-ink-faint hover:bg-black/[0.05] disabled:opacity-30"
-                            aria-label="Move to previous status">
-                            
+                              disabled={idx === 0}
+                              onClick={() =>
+                                dispatch({
+                                  type: 'UPDATE_SUBTASK',
+                                  id: t.id,
+                                  patch: { status: statuses[idx - 1] }
+                                })
+                              }
+                              className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-white/[0.08] disabled:opacity-30"
+                              aria-label="Move to previous status">
                               <ChevronLeftIcon size={13} />
                             </button>
                             <button
-                            onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: t.id })}
-                            className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-ink-faint hover:bg-black/[0.05]">
-                            
+                              onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: t.id })}
+                              className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-slate-400 hover:bg-white/[0.08] hover:text-slate-200">
                               <SunIcon size={11} /> {t.plannedToday ? 'Unplan' : 'Today'}
                             </button>
                             <button
-                            disabled={idx === statuses.length - 1}
-                            onClick={() =>
-                            dispatch({
-                              type: 'UPDATE_SUBTASK',
-                              id: t.id,
-                              patch: { status: statuses[idx + 1] }
-                            })
-                            }
-                            className="flex h-6 w-6 items-center justify-center rounded-md text-ink-faint hover:bg-black/[0.05] disabled:opacity-30"
-                            aria-label="Move to next status">
-                            
+                              disabled={idx === statuses.length - 1}
+                              onClick={() =>
+                                dispatch({
+                                  type: 'UPDATE_SUBTASK',
+                                  id: t.id,
+                                  patch: { status: statuses[idx + 1] }
+                                })
+                              }
+                              className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-white/[0.08] disabled:opacity-30"
+                              aria-label="Move to next status">
                               <ChevronRightIcon size={13} />
                             </button>
                           </div>
                         </div>
-                      </li>);
-
-                })}
-                  {cards.length === 0 &&
-                <li className="rounded-xl border border-dashed border-lineStrong px-3 py-6 text-center text-[12px] text-ink-faint">
+                      </li>
+                    );
+                  })}
+                  {cards.length === 0 && (
+                    <li className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-[12px] text-slate-500">
                       Empty
                     </li>
-                }
+                  )}
                 </ul>
-              </section>);
-
-        })}
+              </section>
+            );
+          })}
         </div>
-      }
+      )}
 
       {openTask && <TaskDrawer task={openTask} onClose={() => setOpenTaskId(null)} />}
       {newArea && <NewAreaDialog onClose={() => setNewArea(false)} />}
       {newTask && <NewTaskDialog onClose={() => setNewTask(false)} />}
       {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
-    </div>);
-
+    </div>
+  );
 }
 
-function TableRow({ task, onOpen }: {task: Subtask;onOpen: () => void;}) {
+function TableRow({ task, onOpen }: { task: Subtask; onOpen: () => void }) {
   const { dispatch } = useStore();
   return (
     <li>
       <div
         className={cn(
-          'group flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-black/[0.028]',
-          task.status === 'Completed' && 'opacity-55'
+          'group flex items-center gap-3 rounded-xl px-3 py-2 transition-all duration-150 hover:bg-white/[0.04]',
+          task.status === 'Completed' && 'opacity-50'
         )}>
-        
         <button
           onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: task.id })}
           aria-label={task.plannedToday ? 'Remove from today' : 'Add to today'}
           title={task.plannedToday ? 'Remove from today' : 'Add to today'}
           className={cn(
-            'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors',
-            task.plannedToday ?
-            'bg-accent-soft text-accent' :
-            'text-ink-faint opacity-0 hover:bg-black/[0.05] group-hover:opacity-100'
+            'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-all duration-150',
+            task.plannedToday
+              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30 shadow-[0_0_8px_rgba(139,92,246,0.3)]'
+              : 'text-slate-500 opacity-0 hover:bg-white/[0.08] group-hover:opacity-100'
           )}>
-          
           <SunIcon size={13} />
         </button>
         <button onClick={onOpen} className="min-w-0 flex-1 text-left">
           <span
             className={cn(
-              'block truncate text-[13px] text-ink',
-              task.status === 'Completed' && 'line-through'
+              'block truncate text-[13px] text-slate-100',
+              task.status === 'Completed' && 'line-through text-slate-500'
             )}>
-            
             {task.title}
           </span>
-          {task.nextAction &&
-          <span className="mt-0.5 block truncate text-[11px] text-ink-faint">→ {task.nextAction}</span>
-          }
+          {task.nextAction && (
+            <span className="mt-0.5 block truncate text-[11px] text-slate-400">→ {task.nextAction}</span>
+          )}
         </button>
         <div className="flex shrink-0 items-center gap-1.5">
-          {task.tags.slice(0, 2).map((tag) =>
-          <Chip key={tag}>{tag}</Chip>
-          )}
+          {task.tags.slice(0, 2).map((tag) => (
+            <Chip key={tag}>{tag}</Chip>
+          ))}
         </div>
-        <span className="w-[92px] shrink-0 text-right text-[11px] text-ink-muted">
+        <span className="w-[92px] shrink-0 text-right text-[11px] text-slate-400">
           {task.deadline ? `Due ${fmtDate(task.deadline)}` : ''}
         </span>
-        <span className="w-[86px] shrink-0 text-right text-[11px] text-ink-muted">
+        <span className="w-[86px] shrink-0 text-right text-[11px] text-slate-400">
           {task.energy} energy
         </span>
-        <span className="tabular w-[52px] shrink-0 text-right text-[12px] text-ink-muted">
+        <span className="tabular w-[52px] shrink-0 text-right text-[12px] text-slate-400">
           {fmtDuration(task.estimateMin)}
         </span>
         <PriorityTag priority={task.priority} className="w-[62px] justify-center" />
         <StatusTag status={task.status} className="w-[96px] justify-center" />
       </div>
-    </li>);
-
+    </li>
+  );
 }
 
 function ViewTab({
@@ -405,21 +402,22 @@ function ViewTab({
   onClick,
   icon: Icon,
   label
-
-
-
-
-
-}: {active: boolean;onClick: () => void;icon: React.ElementType;label: string;}) {
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ElementType;
+  label: string;
+}) {
   return (
     <button
       onClick={onClick}
       className={cn(
-        'flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[12px] transition-colors',
-        active ? 'bg-black/[0.06] font-medium text-ink' : 'text-ink-muted hover:text-ink'
+        'flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[12px] transition-all duration-150 border',
+        active
+          ? 'bg-violet-500/20 border-violet-500/30 font-medium text-violet-200 shadow-[0_0_10px_rgba(139,92,246,0.15)]'
+          : 'text-slate-400 border-transparent hover:text-slate-200'
       )}>
-      
       <Icon size={13} /> {label}
-    </button>);
-
+    </button>
+  );
 }

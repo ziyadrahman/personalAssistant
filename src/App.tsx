@@ -69,23 +69,32 @@ function Shell() {
   }, [navigate]);
 
   return (
-    <div className="flex h-full min-h-full w-full bg-canvas font-sans text-ink">
-      {!fullscreen && <Sidebar onOpenPalette={openPalette} />}
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/brain-dump" element={<BrainDump />} />
-          <Route path="/today" element={<TodaysPlan />} />
-          <Route path="/evening" element={<EveningPlanning />} />
-          <Route path="/tomorrow" element={<TomorrowsPlan />} />
-          <Route path="/work" element={<WorkMode />} />
-          <Route path="/history" element={<History />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/settings" element={<Settings />} />
-        </Routes>
-      </main>
+    <div className="relative flex h-full min-h-full w-full bg-canvas font-sans text-ink selection:bg-accent/30 selection:text-white">
+      {/* Subtle, calm atmospheric cosmic glow background layers */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-40">
+        <div className="absolute -top-[20%] left-1/2 -translate-x-1/2 h-[500px] w-[800px] rounded-full bg-gradient-to-b from-purple-900/20 via-indigo-900/10 to-transparent blur-[120px]" />
+        <div className="absolute top-[60%] -right-[10%] h-[400px] w-[600px] rounded-full bg-gradient-to-tl from-sky-900/15 via-purple-950/10 to-transparent blur-[140px]" />
+      </div>
+
+      <div className="relative z-10 flex h-full min-h-full w-full">
+        {!fullscreen && <Sidebar onOpenPalette={openPalette} />}
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/brain-dump" element={<BrainDump />} />
+            <Route path="/today" element={<TodaysPlan />} />
+            <Route path="/evening" element={<EveningPlanning />} />
+            <Route path="/tomorrow" element={<TomorrowsPlan />} />
+            <Route path="/work" element={<WorkMode />} />
+            <Route path="/history" element={<History />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/settings" element={<Settings />} />
+          </Routes>
+        </main>
+      </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-    </div>);
+    </div>
+  );
 
 }
 

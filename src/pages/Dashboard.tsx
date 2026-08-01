@@ -103,9 +103,9 @@ export function Dashboard() {
 
       {/* Evening Banner if >= 6PM */}
       {currentHour >= 18 && (
-        <div className="mb-6 flex items-center justify-between rounded-2xl bg-accent-soft p-4 text-[13px] text-accent">
+        <div className="mb-6 flex items-center justify-between rounded-2xl border border-violet-500/30 bg-violet-500/15 p-4 text-[13px] text-violet-200 shadow-[0_0_20px_rgba(139,92,246,0.15)] backdrop-blur-md">
           <div className="flex items-center gap-2.5">
-            <MoonIcon size={18} />
+            <MoonIcon size={18} className="text-violet-400" />
             <div>
               <p className="font-semibold">Ready to wind down? Plan tomorrow's day.</p>
               <p className="text-[12px] opacity-90">
@@ -124,113 +124,112 @@ export function Dashboard() {
       {/* Current + Next */}
       <section className="grid grid-cols-[1.55fr_1fr] gap-4" aria-label="Focus">
         <Card className="p-6">
-          {activeTask && activeMeta ?
-          <>
+          {activeTask && activeMeta ? (
+            <>
               <div className="flex items-start justify-between gap-6">
                 <div className="min-w-0">
-                  <div className="mb-2 flex items-center gap-2 text-[12px] text-ink-muted">
+                  <div className="mb-2 flex items-center gap-2 text-[12px] text-slate-400">
                     <AreaDot color={activeMeta.areaColor} />
                     {activeMeta.area} · {activeMeta.project} · {activeMeta.mainTask}
                   </div>
-                  <h2 className="truncate text-[21px] font-semibold tracking-[-0.015em] text-ink">
+                  <h2 className="truncate text-[21px] font-semibold tracking-[-0.015em] text-slate-100">
                     {activeTask.title}
                   </h2>
-                  <p className="mt-2 max-w-lg text-[13px] leading-relaxed text-ink-muted line-clamp-2">
+                  <p className="mt-2 max-w-lg text-[13px] leading-relaxed text-slate-400 line-clamp-2">
                     {activeTask.nextAction ? `Next action — ${activeTask.nextAction}` : activeTask.description}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <StatusTag status={activeTask.status} />
                     <PriorityTag priority={activeTask.priority} />
-                    <span className="text-[12px] text-ink-muted">
+                    <span className="text-[12px] text-slate-400">
                       Estimated {fmtDuration(activeTask.estimateMin)}
                     </span>
-                    {finishEta !== null &&
-                  <span className="text-[12px] text-ink-muted">· Finishes ~{fmtClock(finishEta)}</span>
-                  }
+                    {finishEta !== null && (
+                      <span className="text-[12px] text-slate-400">· Finishes ~{fmtClock(finishEta)}</span>
+                    )}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-ink-faint">
+                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/80">
                     Current timer
                   </p>
-                  <p className="tabular mt-1 font-mono text-[38px] leading-none tracking-tight text-ink">
+                  <p className="tabular mt-1 font-mono text-[38px] leading-none tracking-tight text-violet-200">
                     {fmtStopwatch(elapsedMs)}
                   </p>
                   <div className="mt-3 flex justify-end gap-2">
-                    {timer.status === 'running' ?
-                  <Button size="sm" onClick={() => dispatch({ type: 'PAUSE' })}>
+                    {timer.status === 'running' ? (
+                      <Button size="sm" onClick={() => dispatch({ type: 'PAUSE' })}>
                         <PauseIcon size={13} /> Pause
-                      </Button> :
-
-                  <Button size="sm" onClick={() => dispatch({ type: 'RESUME' })}>
+                      </Button>
+                    ) : (
+                      <Button size="sm" onClick={() => dispatch({ type: 'RESUME' })}>
                         <PlayIcon size={13} /> Resume
                       </Button>
-                  }
+                    )}
                     <Button size="sm" variant="primary" onClick={() => navigate('/work')}>
                       Work Mode
                     </Button>
                   </div>
                 </div>
               </div>
-              <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.05]">
+              <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-black/40">
                 <div
-                className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear"
-                style={{
-                  width: `${Math.min(100, elapsedMs / 60000 / activeTask.estimateMin * 100)}%`
-                }} />
-              
+                  className="h-full rounded-full bg-gradient-to-r from-violet-500 via-purple-500 to-indigo-500 shadow-[0_0_10px_rgba(139,92,246,0.5)] transition-[width] duration-1000 ease-linear"
+                  style={{
+                    width: `${Math.min(100, (elapsedMs / 60000 / activeTask.estimateMin) * 100)}%`
+                  }}
+                />
               </div>
-            </> :
-
-          <EmptyState
-            icon={<TimerIcon size={22} />}
-            title="No active task."
-            body="Plan your day or choose your first task."
-            action={
-            <div className="flex gap-2">
+            </>
+          ) : (
+            <EmptyState
+              icon={<TimerIcon size={22} className="text-violet-400/70" />}
+              title="No active task."
+              body="Plan your day or choose your first task."
+              action={
+                <div className="flex gap-2">
                   <Button onClick={() => navigate('/today')}>Plan today</Button>
                   <Button variant="primary" onClick={startWorking} disabled={!nextTask}>
                     <PlayIcon size={14} fill="currentColor" /> Start Working
                   </Button>
                 </div>
-            } />
-
-          }
+              }
+            />
+          )}
         </Card>
 
         <Card className="flex flex-col p-6">
-          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-ink-faint">Next task</p>
-          {nextTask && nextMeta ?
-          <>
-              <h3 className="mt-2.5 text-[16px] font-medium leading-snug tracking-[-0.01em] text-ink">
+          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/80">Next task</p>
+          {nextTask && nextMeta ? (
+            <>
+              <h3 className="mt-2.5 text-[16px] font-medium leading-snug tracking-[-0.01em] text-slate-100">
                 {nextTask.title}
               </h3>
-              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-muted">
+              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-400">
                 <AreaDot color={nextMeta.areaColor} />
                 {nextMeta.project} · {nextMeta.mainTask}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <PriorityTag priority={nextTask.priority} />
-                <span className="text-[12px] text-ink-muted">{fmtDuration(nextTask.estimateMin)}</span>
+                <span className="text-[12px] text-slate-400">{fmtDuration(nextTask.estimateMin)}</span>
               </div>
-              <p className="mt-4 rounded-xl bg-canvas px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
+              <p className="mt-4 rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-[12px] leading-relaxed text-slate-300">
                 {nextTask.nextAction || 'No next action defined yet.'}
               </p>
               <Button
-              className="mt-auto w-full"
-              onClick={() => {
-                dispatch({ type: 'START', id: nextTask.id });
-                navigate('/work');
-              }}>
-              
+                className="mt-auto w-full"
+                onClick={() => {
+                  dispatch({ type: 'START', id: nextTask.id });
+                  navigate('/work');
+                }}>
                 Start this instead <ArrowRightIcon size={13} />
               </Button>
-            </> :
-
-          <p className="mt-3 text-[13px] text-ink-muted">
+            </>
+          ) : (
+            <p className="mt-3 text-[13px] text-slate-400">
               Nothing queued. Add tasks to today's plan to keep the runway full.
             </p>
-          }
+          )}
         </Card>
       </section>
 
@@ -240,8 +239,8 @@ export function Dashboard() {
           icon={ListChecksIcon}
           label="Today's progress"
           value={`${completedTasks.length}/${plannedTasks.length}`}
-          sub="tasks completed" />
-        
+          sub="tasks completed"
+        />
         <Metric icon={ClockIcon} label="Planned hours" value={fmtDuration(plannedMin)} sub={`of ${settings.availableHours}h available`} />
         <Metric icon={CheckIcon} label="Completed hours" value={fmtDuration(completedMin)} sub="logged today" />
         <Metric icon={FlameIcon} label="Focus time" value={fmtDuration(focusMs / 60000)} sub="timer running total" />
@@ -251,38 +250,36 @@ export function Dashboard() {
           label="Completion"
           value={`${completionPct}%`}
           sub="of today's plan"
-          progress={completionPct} />
-        
+          progress={completionPct}
+        />
         <Metric
           icon={TimerIcon}
           label="Current timer"
           value={activeTask ? fmtStopwatch(elapsedMs) : '—'}
-          sub={activeTask ? timer.status === 'running' ? 'running' : 'paused' : 'idle'}
-          mono />
-        
+          sub={activeTask ? (timer.status === 'running' ? 'running' : 'paused') : 'idle'}
+          mono
+        />
         <Card className="flex flex-col justify-between p-5">
-          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-ink-faint">Schedule</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/80">Schedule</p>
           <div>
-            <p className="text-[19px] font-medium tracking-[-0.01em] text-ink">
+            <p className="text-[19px] font-medium tracking-[-0.01em] text-slate-100">
               Ends {fmtClock(schedule.projectedEndMin)}
             </p>
             <p
               className={cn(
                 'mt-0.5 text-[12px]',
-                schedule.driftMin > 0 ? 'text-signal-critical' : 'text-signal-done'
+                schedule.driftMin > 0 ? 'text-rose-400' : 'text-emerald-400'
               )}>
-              
-              {schedule.driftMin > 0 ?
-              `Late by ${fmtDuration(schedule.driftMin)}` :
-              schedule.driftMin < 0 ?
-              `Ahead by ${fmtDuration(-schedule.driftMin)}` :
-              'On schedule'}
+              {schedule.driftMin > 0
+                ? `Late by ${fmtDuration(schedule.driftMin)}`
+                : schedule.driftMin < 0
+                ? `Ahead by ${fmtDuration(-schedule.driftMin)}`
+                : 'On schedule'}
             </p>
           </div>
           <Link
             to="/today"
-            className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-ink-soft hover:text-ink">
-            
+            className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-slate-400 hover:text-violet-300 transition-colors">
             View today's plan <ArrowRightIcon size={12} />
           </Link>
         </Card>
@@ -292,62 +289,62 @@ export function Dashboard() {
       <section className="mt-4" aria-label="Queue">
         <Card className="p-2">
           <div className="flex items-center justify-between px-4 py-3">
-            <h2 className="text-[13px] font-medium text-ink">Today's queue</h2>
-            <span className="text-[11px] text-ink-faint">
+            <h2 className="text-[13px] font-medium text-slate-100">Today's queue</h2>
+            <span className="text-[11px] text-slate-500">
               Press <Kbd>G</Kbd> <Kbd>T</Kbd> for the full schedule
             </span>
           </div>
-          {plannedTasks.length === 0 ?
-          <p className="px-4 pb-5 text-[13px] text-ink-muted">
+          {plannedTasks.length === 0 ? (
+            <p className="px-4 pb-5 text-[13px] text-slate-400">
               Nothing planned yet — pick today's subtasks from Brain Dump.
-            </p> :
-
-          <ul className="px-2 pb-2">
-              {schedule.blocks.
-            filter((b) => b.kind === 'task').
-            map((b) => {
-              const task = plannedTasks.find((t) => t.id === b.subtaskId)!;
-              const isActive = activeTask?.id === task.id;
-              return (
-                <li key={b.id}>
+            </p>
+          ) : (
+            <ul className="px-2 pb-2">
+              {schedule.blocks
+                .filter((b) => b.kind === 'task')
+                .map((b) => {
+                  const task = plannedTasks.find((t) => t.id === b.subtaskId)!;
+                  const isActive = activeTask?.id === task.id;
+                  return (
+                    <li key={b.id}>
                       <button
-                    onClick={() => {
-                      dispatch({ type: 'START', id: task.id });
-                      navigate('/work');
-                    }}
-                    disabled={task.status === 'Completed'}
-                    className={cn(
-                      'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                      isActive ? 'bg-accent-soft' : 'hover:bg-black/[0.03]',
-                      task.status === 'Completed' && 'opacity-55'
-                    )}>
-                    
-                        <span className="tabular w-[112px] shrink-0 font-mono text-[12px] text-ink-muted">
+                        onClick={() => {
+                          dispatch({ type: 'START', id: task.id });
+                          navigate('/work');
+                        }}
+                        disabled={task.status === 'Completed'}
+                        className={cn(
+                          'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-150 border',
+                          isActive
+                            ? 'bg-violet-500/15 border-violet-500/30 text-slate-100 shadow-[0_0_12px_rgba(139,92,246,0.12)]'
+                            : 'text-slate-300 border-transparent hover:bg-white/[0.04]',
+                          task.status === 'Completed' && 'opacity-50'
+                        )}>
+                        <span className="tabular w-[112px] shrink-0 font-mono text-[12px] text-slate-400">
                           {fmtClock(b.startMin)}
                         </span>
                         <span
-                      className={cn(
-                        'flex-1 truncate text-[13px]',
-                        task.status === 'Completed' ? 'text-ink-muted line-through' : 'text-ink'
-                      )}>
-                      
+                          className={cn(
+                            'flex-1 truncate text-[13px]',
+                            task.status === 'Completed' ? 'text-slate-500 line-through' : 'text-slate-100'
+                          )}>
                           {task.title}
                         </span>
-                        <span className="truncate text-[12px] text-ink-faint">{b.subtitle}</span>
+                        <span className="truncate text-[12px] text-slate-500">{b.subtitle}</span>
                         <PriorityTag priority={task.priority} />
-                        <span className="tabular w-[52px] shrink-0 text-right text-[12px] text-ink-muted">
+                        <span className="tabular w-[52px] shrink-0 text-right text-[12px] text-slate-400">
                           {fmtDuration(b.durationMin)}
                         </span>
                       </button>
-                    </li>);
-
-            })}
+                    </li>
+                  );
+                })}
             </ul>
-          }
+          )}
         </Card>
       </section>
-    </div>);
-
+    </div>
+  );
 }
 
 function Metric({
@@ -357,34 +354,36 @@ function Metric({
   sub,
   progress,
   mono
-
-
-
-
-
-
-
-}: {icon: React.ElementType;label: string;value: string;sub?: string;progress?: number;mono?: boolean;}) {
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+  sub?: string;
+  progress?: number;
+  mono?: boolean;
+}) {
   return (
     <Card className="p-5">
-      <div className="flex items-center gap-1.5 text-ink-faint">
+      <div className="flex items-center gap-1.5 text-violet-400/80">
         <Icon size={13} />
         <p className="text-[10px] font-medium uppercase tracking-[0.08em]">{label}</p>
       </div>
       <p
         className={cn(
-          'mt-2.5 text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink',
-          mono && 'tabular font-mono text-[22px] font-medium'
+          'mt-2.5 text-[24px] font-semibold leading-none tracking-[-0.02em] text-slate-100',
+          mono && 'tabular font-mono text-[22px] font-medium text-violet-200'
         )}>
-        
         {value}
       </p>
-      {sub && <p className="mt-1.5 text-[12px] text-ink-muted">{sub}</p>}
-      {progress !== undefined &&
-      <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-black/[0.05]">
-          <div className="h-full rounded-full bg-ink" style={{ width: `${progress}%` }} />
+      {sub && <p className="mt-1.5 text-[12px] text-slate-400">{sub}</p>}
+      {progress !== undefined && (
+        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-400 shadow-[0_0_8px_rgba(139,92,246,0.4)]"
+            style={{ width: `${progress}%` }}
+          />
         </div>
-      }
-    </Card>);
-
+      )}
+    </Card>
+  );
 }

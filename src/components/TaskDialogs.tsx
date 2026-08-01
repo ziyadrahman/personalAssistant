@@ -11,46 +11,37 @@ function Modal({
   onClose,
   children,
   footer
-
-
-
-
-
-
-}: {title: string;subtitle?: string;onClose: () => void;children: React.ReactNode;footer: React.ReactNode;}) {
+}: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20 px-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4 backdrop-blur-md"
       onMouseDown={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={title}>
-      
       <div
-        className="w-full max-w-[520px] overflow-hidden rounded-2xl bg-surface shadow-pop"
+        className="w-full max-w-[520px] overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/90 backdrop-blur-2xl shadow-pop"
         onMouseDown={(e) => e.stopPropagation()}>
-        
-        <header className="flex items-start justify-between border-b border-line px-6 py-4">
+        <header className="flex items-start justify-between border-b border-white/[0.08] px-6 py-4">
           <div>
-            <h2 className="text-[15px] font-medium text-ink">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-[12px] text-ink-muted">{subtitle}</p>}
+            <h2 className="text-[15px] font-medium text-slate-100">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-[12px] text-slate-400">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-black/[0.05]">
-            
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[0.08] hover:text-slate-200 transition-colors">
             <XIcon size={15} />
           </button>
         </header>
         <div className="space-y-4 px-6 py-5">{children}</div>
-        <footer className="flex justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>
+        <footer className="flex justify-end gap-2 border-t border-white/[0.08] px-6 py-4">{footer}</footer>
       </div>
-    </div>);
-
+    </div>
+  );
 }
 
-export function NewTaskDialog({ onClose }: {onClose: () => void;}) {
+export function NewTaskDialog({ onClose }: { onClose: () => void }) {
   const { areas, projects, mainTasks, dispatch, subtasks } = useStore();
   const [areaId, setAreaId] = useState(areas[0].id);
   const areaProjects = projects.filter((p) => p.areaId === areaId);
@@ -93,14 +84,13 @@ export function NewTaskDialog({ onClose }: {onClose: () => void;}) {
       subtitle="Area → Project → Main Task → Sub Task"
       onClose={onClose}
       footer={
-      <>
+        <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={create} disabled={!title.trim()}>
             Create task
           </Button>
         </>
       }>
-      
       <Field label="Sub task">
         <input
           autoFocus
@@ -108,8 +98,8 @@ export function NewTaskDialog({ onClose }: {onClose: () => void;}) {
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && create()}
           placeholder="Design Hero Section"
-          className={inputClass} />
-        
+          className={inputClass}
+        />
       </Field>
       <div className="grid grid-cols-3 gap-3">
         <Field label="Area">
@@ -121,12 +111,11 @@ export function NewTaskDialog({ onClose }: {onClose: () => void;}) {
               setProjectId(p?.id ?? '');
               setMainTaskId(mainTasks.find((m) => m.projectId === p?.id)?.id ?? '');
             }}>
-            
-            {areas.map((a) =>
-            <option key={a.id} value={a.id}>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
                 {a.name}
               </option>
-            )}
+            ))}
           </Select>
         </Field>
         <Field label="Project">
@@ -136,21 +125,20 @@ export function NewTaskDialog({ onClose }: {onClose: () => void;}) {
               setProjectId(e.target.value);
               setMainTaskId(mainTasks.find((m) => m.projectId === e.target.value)?.id ?? '');
             }}>
-            
-            {areaProjects.map((p) =>
-            <option key={p.id} value={p.id}>
+            {areaProjects.map((p) => (
+              <option key={p.id} value={p.id}>
                 {p.name}
               </option>
-            )}
+            ))}
           </Select>
         </Field>
         <Field label="Main task">
           <Select value={mainTaskId} onChange={(e) => setMainTaskId(e.target.value)}>
-            {projectMains.map((m) =>
-            <option key={m.id} value={m.id}>
+            {projectMains.map((m) => (
+              <option key={m.id} value={m.id}>
                 {m.name}
               </option>
-            )}
+            ))}
           </Select>
         </Field>
       </div>
@@ -159,41 +147,41 @@ export function NewTaskDialog({ onClose }: {onClose: () => void;}) {
           value={nextAction}
           onChange={(e) => setNextAction(e.target.value)}
           placeholder="The first physical step…"
-          className={inputClass} />
-        
+          className={inputClass}
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Estimated duration">
           <Select value={estimateMin} onChange={(e) => setEstimateMin(Number(e.target.value))}>
-            {[10, 15, 20, 30, 45, 60, 75, 90, 120, 180].map((m) =>
-            <option key={m} value={m}>
+            {[10, 15, 20, 30, 45, 60, 75, 90, 120, 180].map((m) => (
+              <option key={m} value={m}>
                 {fmtDuration(m)}
               </option>
-            )}
+            ))}
           </Select>
         </Field>
         <Field label="Priority">
           <Select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
-            {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((p) =>
-            <option key={p}>{p}</option>
-            )}
+            {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((p) => (
+              <option key={p}>{p}</option>
+            ))}
           </Select>
         </Field>
       </div>
-      <label className="flex items-center gap-2.5 text-[13px] text-ink-soft">
+      <label className="flex items-center gap-2.5 text-[13px] text-slate-300">
         <input
           type="checkbox"
           checked={planned}
           onChange={(e) => setPlanned(e.target.checked)}
-          className="h-4 w-4 rounded border-lineStrong text-ink focus:ring-accent-line" />
-        
+          className="h-4 w-4 rounded border-white/20 bg-black/40 text-violet-500 focus:ring-violet-500/40 accent-violet-500"
+        />
         Add to today's plan
       </label>
-    </Modal>);
-
+    </Modal>
+  );
 }
 
-export function NewProjectDialog({ onClose }: {onClose: () => void;}) {
+export function NewProjectDialog({ onClose }: { onClose: () => void }) {
   const { areas, dispatch } = useStore();
   const [areaId, setAreaId] = useState(areas[0].id);
   const [name, setName] = useState('');
@@ -216,21 +204,20 @@ export function NewProjectDialog({ onClose }: {onClose: () => void;}) {
       subtitle="Projects live inside an area and hold main tasks."
       onClose={onClose}
       footer={
-      <>
+        <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={create} disabled={!name.trim()}>
             Create project
           </Button>
         </>
       }>
-      
       <Field label="Area">
         <Select value={areaId} onChange={(e) => setAreaId(e.target.value)}>
-          {areas.map((a) =>
-          <option key={a.id} value={a.id}>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
               {a.name}
             </option>
-          )}
+          ))}
         </Select>
       </Field>
       <Field label="Project name">
@@ -239,8 +226,8 @@ export function NewProjectDialog({ onClose }: {onClose: () => void;}) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Boutique Website"
-          className={inputClass} />
-        
+          className={inputClass}
+        />
       </Field>
       <Field label="First main task" hint="You can add more later.">
         <input
@@ -248,28 +235,28 @@ export function NewProjectDialog({ onClose }: {onClose: () => void;}) {
           onChange={(e) => setMainTask(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && create()}
           placeholder="Homepage"
-          className={inputClass} />
-        
+          className={inputClass}
+        />
       </Field>
-    </Modal>);
-
+    </Modal>
+  );
 }
 
 const COLOR_PRESETS = [
-  { name: 'Indigo', hex: '#5B57D1' },
-  { name: 'Blue', hex: '#2F6FB0' },
-  { name: 'Amber', hex: '#B4700F' },
-  { name: 'Emerald', hex: '#3F7D58' },
-  { name: 'Rose', hex: '#E11D48' },
-  { name: 'Purple', hex: '#8B5CF6' },
-  { name: 'Teal', hex: '#059669' },
-  { name: 'Slate', hex: '#8A8A85' }
+  { name: 'Indigo', hex: '#8B5CF6' },
+  { name: 'Blue', hex: '#38BDF8' },
+  { name: 'Amber', hex: '#FBBF24' },
+  { name: 'Emerald', hex: '#34D399' },
+  { name: 'Rose', hex: '#F87171' },
+  { name: 'Purple', hex: '#C4B5FD' },
+  { name: 'Teal', hex: '#2DD4BF' },
+  { name: 'Slate', hex: '#94A3B8' }
 ];
 
 export function NewAreaDialog({ onClose }: { onClose: () => void }) {
   const { dispatch } = useStore();
   const [name, setName] = useState('');
-  const [color, setColor] = useState('#5B57D1');
+  const [color, setColor] = useState('#8B5CF6');
 
   const create = () => {
     if (!name.trim()) return;
@@ -296,8 +283,7 @@ export function NewAreaDialog({ onClose }: { onClose: () => void }) {
             Create Area
           </Button>
         </>
-      }
-    >
+      }>
       <Field label="Area Name">
         <input
           autoFocus
@@ -317,7 +303,7 @@ export function NewAreaDialog({ onClose }: { onClose: () => void }) {
               onClick={() => setColor(p.hex)}
               className={cn(
                 'h-7 w-7 rounded-full transition-all',
-                color === p.hex ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface scale-110' : 'hover:scale-105'
+                color === p.hex ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#121422] scale-110 shadow-[0_0_10px_currentColor]' : 'hover:scale-105 opacity-80 hover:opacity-100'
               )}
               style={{ backgroundColor: p.hex }}
               title={p.name}
@@ -341,23 +327,18 @@ export function QuickCapture({
   onChange,
   onSubmit,
   className
-
-
-
-
-
-}: {value: string;onChange: (v: string) => void;onSubmit: () => void;className?: string;}) {
+}: { value: string; onChange: (v: string) => void; onSubmit: () => void; className?: string }) {
   return (
-    <div className={cn('flex items-center gap-2.5 rounded-2xl bg-surface px-4 shadow-card', className)}>
-      <ZapIcon size={14} className="shrink-0 text-ink-faint" />
+    <div className={cn('flex items-center gap-2.5 rounded-2xl border border-white/[0.09] bg-surface/90 backdrop-blur-xl px-4 shadow-card hover:border-violet-500/30 focus-within:border-violet-500/50 focus-within:shadow-[0_0_15px_rgba(139,92,246,0.15)] transition-all duration-200', className)}>
+      <ZapIcon size={14} className="shrink-0 text-violet-400/80" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
         placeholder="Quick capture — type a task and press Enter…"
-        className="h-11 flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-faint focus:outline-none" />
-      
+        className="h-11 flex-1 bg-transparent text-[13px] text-slate-100 placeholder:text-slate-500 focus:outline-none"
+      />
       <Kbd>↵</Kbd>
-    </div>);
-
+    </div>
+  );
 }

@@ -1,4 +1,3 @@
-import React from 'react';
 import { RotateCcwIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Button, Card, Field, inputClass, Kbd, PageHeader, Select } from '../components/ui';

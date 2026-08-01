@@ -108,74 +108,74 @@ export function CommandPalette({ open, onClose }: {open: boolean;onClose: () => 
 
   return (
     <AnimatePresence>
-      {open &&
-      <motion.div
-        className="fixed inset-0 z-50 flex items-start justify-center bg-ink/20 px-4 pt-[14vh] backdrop-blur-[2px]"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.12 }}
-        onMouseDown={onClose}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette">
-        
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[14vh] backdrop-blur-md"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.12 }}
+          onMouseDown={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette">
           <motion.div
-          initial={{ opacity: 0, y: -6, scale: 0.99 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -4, scale: 0.99 }}
-          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-[560px] overflow-hidden rounded-2xl bg-surface shadow-pop"
-          onMouseDown={(e) => e.stopPropagation()}>
-          
-            <div className="flex items-center gap-2.5 border-b border-line px-4">
-              <SearchIcon size={15} className="text-ink-faint" />
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/90 backdrop-blur-2xl shadow-pop"
+            onMouseDown={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2.5 border-b border-white/[0.08] px-4">
+              <SearchIcon size={15} className="text-violet-400/80" />
               <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onKeyDown}
-              placeholder="Search tasks or jump to a page…"
-              className="h-12 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-faint focus:outline-none" />
-            
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Search tasks or jump to a page…"
+                className="h-12 flex-1 bg-transparent text-[14px] text-slate-100 placeholder:text-slate-500 focus:outline-none"
+              />
               <Kbd>esc</Kbd>
             </div>
             <ul className="max-h-[340px] overflow-y-auto p-1.5">
-              {results.length === 0 &&
-            <li className="px-3 py-8 text-center text-sm text-ink-muted">No matches</li>
-            }
+              {results.length === 0 && (
+                <li className="px-3 py-8 text-center text-sm text-ink-muted">No matches</li>
+              )}
               {results.map((c, i) => {
-              const showGroup = c.group !== lastGroup;
-              lastGroup = c.group;
-              return (
-                <React.Fragment key={c.id}>
-                    {showGroup &&
-                  <li className="px-2.5 pb-1 pt-3 text-[10px] font-medium uppercase tracking-[0.08em] text-ink-faint">
+                const showGroup = c.group !== lastGroup;
+                lastGroup = c.group;
+                return (
+                  <React.Fragment key={c.id}>
+                    {showGroup && (
+                      <li className="px-2.5 pb-1 pt-3 text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/70">
                         {c.group}
                       </li>
-                  }
+                    )}
                     <li>
                       <button
-                      onMouseEnter={() => setIndex(i)}
-                      onClick={c.run}
-                      className={cn(
-                        'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px]',
-                        i === index ? 'bg-black/[0.05] text-ink' : 'text-ink-soft'
-                      )}>
-                      
-                        <c.icon size={14} className="shrink-0 text-ink-faint" />
+                        onMouseEnter={() => setIndex(i)}
+                        onClick={c.run}
+                        className={cn(
+                          'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-all duration-100 border',
+                          i === index
+                            ? 'bg-violet-500/20 text-slate-100 border-violet-500/30 shadow-[0_0_12px_rgba(139,92,246,0.15)]'
+                            : 'text-slate-300 border-transparent hover:bg-white/[0.04]'
+                        )}>
+                        <c.icon size={14} className={cn('shrink-0', i === index ? 'text-violet-300' : 'text-slate-500')} />
                         <span className="flex-1 truncate">{c.label}</span>
-                        {c.hint && <span className="truncate text-[11px] text-ink-faint">{c.hint}</span>}
-                        {i === index && <ArrowRightIcon size={13} className="text-ink-faint" />}
+                        {c.hint && <span className="truncate text-[11px] text-slate-400">{c.hint}</span>}
+                        {i === index && <ArrowRightIcon size={13} className="text-violet-300" />}
                       </button>
                     </li>
-                  </React.Fragment>);
-
-            })}
+                  </React.Fragment>
+                );
+              })}
             </ul>
           </motion.div>
         </motion.div>
-      }
-    </AnimatePresence>);
+      )}
+    </AnimatePresence>
+  );
 
 }
