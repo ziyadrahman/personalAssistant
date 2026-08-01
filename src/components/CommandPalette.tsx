@@ -110,7 +110,7 @@ export function CommandPalette({ open, onClose }: {open: boolean;onClose: () => 
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[14vh] backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 sm:px-4 pt-[6vh] sm:pt-[14vh] backdrop-blur-md"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -124,7 +124,7 @@ export function CommandPalette({ open, onClose }: {open: boolean;onClose: () => 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/90 backdrop-blur-2xl shadow-pop"
+            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/95 backdrop-blur-2xl shadow-pop"
             onMouseDown={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2.5 border-b border-white/[0.08] px-4">
               <SearchIcon size={15} className="text-violet-400/80" />

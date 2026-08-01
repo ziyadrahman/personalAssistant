@@ -113,12 +113,12 @@ export function PageHeader({
   actions
 }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
-    <header className="mb-8 flex items-end justify-between gap-6">
+    <header className="mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>}
+        <h1 className="text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
+        {subtitle && <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm text-ink-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap shrink-0 items-center gap-2 w-full sm:w-auto">{actions}</div>}
     </header>
   );
 }

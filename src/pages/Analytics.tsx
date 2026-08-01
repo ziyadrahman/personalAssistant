@@ -129,13 +129,13 @@ export function Analytics() {
   );
 
   return (
-    <div className="mx-auto max-w-[1180px] px-10 py-9">
+    <div className="mx-auto max-w-[1180px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title="Analytics"
-        subtitle={`Last 30 days · ${stats.activeDays} active days`} />
-      
+        subtitle={`Last 30 days · ${stats.activeDays} active days`}
+      />
 
-      <section className="grid grid-cols-3 gap-4" aria-label="Key metrics">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4" aria-label="Key metrics">
         <Stat icon={BrainIcon} label="Deep work time" value={fmtDuration(stats.deepWork)} sub="last 30 days" />
         <Stat icon={CheckCircle2Icon} label="Tasks completed" value={String(stats.tasksCompleted)} sub={`${(stats.tasksCompleted / Math.max(1, stats.activeDays)).toFixed(1)} per active day`} />
         <Stat
@@ -143,26 +143,26 @@ export function Analytics() {
           label="Average start delay"
           value={`${stats.avgDelay > 0 ? '+' : ''}${Math.round(stats.avgDelay)}m`}
           sub={`vs a ${Math.floor(settings.dayStartMin / 60)}:${String(settings.dayStartMin % 60).padStart(2, '0')} planned start`}
-          tone={stats.avgDelay > 20 ? 'bad' : 'good'} />
-        
+          tone={stats.avgDelay > 20 ? 'bad' : 'good'}
+        />
         <Stat
           icon={CrosshairIcon}
           label="Average task accuracy"
           value={`${Math.round(stats.avgAccuracy)}%`}
           sub="estimate vs actual"
-          progress={stats.avgAccuracy} />
-        
+          progress={stats.avgAccuracy}
+        />
         <Stat icon={TimerIcon} label="Longest focus session" value={fmtDuration(stats.longest)} sub="single unbroken task" />
         <Stat
           icon={GaugeIcon}
           label="Completion rate"
           value={`${Math.round(stats.completionRate)}%`}
           sub="of everything in Brain Dump"
-          progress={stats.completionRate} />
-        
+          progress={stats.completionRate}
+        />
       </section>
 
-      <section className="mt-4 grid grid-cols-2 gap-4" aria-label="Charts">
+      <section className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4" aria-label="Charts">
         <ChartCard title="Focus time by day" sub="Minutes logged, last 14 days">
           <ResponsiveContainer width="100%" height={210}>
             <BarChart data={focusByDay} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>

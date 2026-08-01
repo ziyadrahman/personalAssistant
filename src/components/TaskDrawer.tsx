@@ -35,7 +35,7 @@ export function TaskDrawer({ task, onClose }: { task: Subtask; onClose: () => vo
         initial={{ x: 32, opacity: 0.6 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-        className="flex h-full w-[460px] flex-col border-l border-white/12 bg-[#121422]/95 backdrop-blur-2xl shadow-pop"
+        className="flex h-full w-full sm:w-[460px] flex-col border-l border-white/12 bg-[#121422]/95 backdrop-blur-2xl shadow-pop"
         onMouseDown={(e) => e.stopPropagation()}>
         <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-6 py-5">
           <div className="min-w-0">

@@ -38,62 +38,62 @@ export function History() {
   const totalEst = rows.reduce((s, r) => s + r.estimateMin, 0);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-10 py-9">
+    <div className="mx-auto max-w-[1240px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title="History"
         subtitle="Every completed work session, exactly as it happened."
         actions={
-        <span className="text-[12px] text-ink-muted">
+          <span className="text-[12px] text-ink-muted">
             {rows.length} sessions · {fmtDuration(totalActual)} logged vs {fmtDuration(totalEst)} estimated
           </span>
-        } />
-      
+        }
+      />
 
-      <div className="mb-4 flex items-center gap-2.5">
-        <div className="relative flex-1">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="relative min-w-[200px] flex-1">
           <SearchIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search sessions, projects or notes…"
-            className={cn(inputClass, 'bg-surface pl-9 shadow-card ring-0')} />
-          
+            className={cn(inputClass, 'bg-surface pl-9 shadow-card ring-0')}
+          />
         </div>
-        <Select value={area} onChange={(e) => setArea(e.target.value)} className="w-[150px] bg-surface shadow-card ring-0">
-          <option value="All">All areas</option>
-          {areas.map((a) =>
-          <option key={a.id} value={a.name}>
-              {a.name}
-            </option>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <Select value={area} onChange={(e) => setArea(e.target.value)} className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+            <option value="All">All areas</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.name}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+          <Select value={range} onChange={(e) => setRange(e.target.value)} className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="all">All time</option>
+          </Select>
+          <Select
+            value={accuracy}
+            onChange={(e) => setAccuracy(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[140px] bg-surface shadow-card ring-0">
+            <option value="All">Any accuracy</option>
+            <option value="over">Ran over estimate</option>
+            <option value="under">On or under</option>
+          </Select>
+          {(query || area !== 'All' || range !== '30' || accuracy !== 'All') && (
+            <Button
+              onClick={() => {
+                setQuery('');
+                setArea('All');
+                setRange('30');
+                setAccuracy('All');
+              }}>
+              Clear
+            </Button>
           )}
-        </Select>
-        <Select value={range} onChange={(e) => setRange(e.target.value)} className="w-[140px] bg-surface shadow-card ring-0">
-          <option value="7">Last 7 days</option>
-          <option value="30">Last 30 days</option>
-          <option value="90">Last 90 days</option>
-          <option value="all">All time</option>
-        </Select>
-        <Select
-          value={accuracy}
-          onChange={(e) => setAccuracy(e.target.value)}
-          className="w-[150px] bg-surface shadow-card ring-0">
-          
-          <option value="All">Any accuracy</option>
-          <option value="over">Ran over estimate</option>
-          <option value="under">On or under</option>
-        </Select>
-        {(query || area !== 'All' || range !== '30' || accuracy !== 'All') &&
-        <Button
-          onClick={() => {
-            setQuery('');
-            setArea('All');
-            setRange('30');
-            setAccuracy('All');
-          }}>
-          
-            Clear
-          </Button>
-        }
+        </div>
       </div>
 
       {rows.length === 0 ?

@@ -80,34 +80,33 @@ export function TodaysPlan() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-[1080px] px-10 py-9">
+    <div className="mx-auto max-w-[1080px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title={`Today's Plan — ${todayDateLabel}`}
         subtitle="Built automatically from your estimates. Nothing here is dragged by hand."
         actions={
-        <>
+          <>
             <Button onClick={() => setPicker(true)}>
               <PlusIcon size={14} /> Add from Brain Dump
             </Button>
             <Button
-            variant="primary"
-            onClick={() => {
-              const first = plannedTasks.find((t) => t.status !== 'Completed');
-              if (first) {
-                dispatch({ type: 'START', id: activeTask?.id ?? first.id });
-                navigate('/work');
-              }
-            }}
-            disabled={plannedTasks.every((t) => t.status === 'Completed')}>
-            
+              variant="primary"
+              onClick={() => {
+                const first = plannedTasks.find((t) => t.status !== 'Completed');
+                if (first) {
+                  dispatch({ type: 'START', id: activeTask?.id ?? first.id });
+                  navigate('/work');
+                }
+              }}
+              disabled={plannedTasks.every((t) => t.status === 'Completed')}>
               <PlayIcon size={14} fill="currentColor" /> Start Working
             </Button>
           </>
-        } />
-      
+        }
+      />
 
       {/* Top controls */}
-      <Card className="mb-4 grid grid-cols-4 gap-6 p-5">
+      <Card className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 p-4 sm:p-5">
         <Field label="Day start time">
           <input
             type="time"

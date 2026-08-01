@@ -69,39 +69,39 @@ export function WorkMode() {
   };
 
   return (
-    <div className="relative flex h-full min-h-full w-full flex-col bg-canvas">
+    <div className="relative flex h-full min-h-full w-full flex-col bg-canvas overflow-y-auto">
       <button
         onClick={() => navigate('/')}
-        className="absolute right-6 top-6 z-10 flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12px] text-slate-400 transition-all hover:bg-white/[0.08] hover:text-slate-200">
-        <MinimizeIcon size={13} /> Exit focus <Kbd>esc</Kbd>
+        className="absolute right-4 top-4 sm:right-6 sm:top-6 z-10 flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12px] text-slate-400 transition-all hover:bg-white/[0.08] hover:text-slate-200">
+        <MinimizeIcon size={13} /> Exit focus <Kbd className="hidden sm:inline">esc</Kbd>
       </button>
 
-      <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col justify-center px-10 py-16">
-        <div className="flex items-center gap-2 text-[12px] text-slate-400">
+      <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col justify-center px-4 py-8 sm:px-10 sm:py-16">
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400 pt-8 sm:pt-0">
           <AreaDot color={meta.areaColor} />
           {meta.area} · {meta.project} · {meta.mainTask}
           <PriorityTag priority={activeTask.priority} className="ml-1" />
         </div>
 
-        <h1 className="mt-3 text-[34px] font-semibold leading-[1.15] tracking-[-0.025em] text-slate-100">
+        <h1 className="mt-3 text-[24px] sm:text-[34px] font-semibold leading-[1.15] tracking-[-0.025em] text-slate-100">
           {activeTask.title}
         </h1>
         {activeTask.description && (
-          <p className="mt-3 max-w-[62ch] text-[14px] leading-relaxed text-slate-300">
+          <p className="mt-3 max-w-[62ch] text-[13px] sm:text-[14px] leading-relaxed text-slate-300">
             {activeTask.description}
           </p>
         )}
 
         {activeTask.nextAction && (
-          <div className="mt-6 flex items-start gap-3 rounded-2xl border border-white/[0.09] bg-surface/90 backdrop-blur-xl p-4 shadow-card">
-            <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/80">
+          <div className="mt-6 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 rounded-2xl border border-white/[0.09] bg-surface/90 backdrop-blur-xl p-4 shadow-card">
+            <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-violet-400/80 shrink-0">
               Next action
             </span>
-            <p className="flex-1 text-[14px] leading-relaxed text-slate-100">{activeTask.nextAction}</p>
+            <p className="flex-1 text-[13px] sm:text-[14px] leading-relaxed text-slate-100">{activeTask.nextAction}</p>
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-[1fr_320px] items-start gap-10">
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] items-start gap-6 lg:gap-10">
           {/* Checklist */}
           <div>
             <div className="mb-3 flex items-baseline justify-between">
@@ -144,8 +144,8 @@ export function WorkMode() {
           </div>
 
           {/* Timer */}
-          <div className="rounded-2xl border border-white/12 bg-surface/90 backdrop-blur-xl p-6 shadow-card">
-            <p className="tabular font-mono text-[54px] font-medium leading-none tracking-[-0.03em] text-violet-200">
+          <div className="rounded-2xl border border-white/12 bg-surface/90 backdrop-blur-xl p-5 sm:p-6 shadow-card">
+            <p className="tabular font-mono text-[38px] sm:text-[54px] font-medium leading-none tracking-[-0.03em] text-violet-200">
               {fmtStopwatch(elapsedMs)}
             </p>
             <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-black/40">
@@ -194,7 +194,7 @@ export function WorkMode() {
                 <CheckIcon size={14} /> Finish task
               </Button>
             </div>
-            <p className="mt-3 text-center text-[11px] text-slate-500">
+            <p className="mt-3 text-center text-[11px] text-slate-500 hidden sm:block">
               <Kbd>space</Kbd> pause · <Kbd>F</Kbd> finish · <Kbd>S</Kbd> skip
             </p>
           </div>

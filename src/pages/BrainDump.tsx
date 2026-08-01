@@ -116,12 +116,12 @@ export function BrainDump() {
   query || areaFilter !== 'All' || priorityFilter !== 'All' || statusFilter !== 'All';
 
   return (
-    <div className="mx-auto max-w-[1240px] px-10 py-9">
+    <div className="mx-auto max-w-[1180px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title="Brain Dump"
         subtitle="The master database. Area → Project → Main Task → Sub Task."
         actions={
-        <>
+          <>
             <Button onClick={() => setNewArea(true)}>
               <LayersIcon size={14} /> New Area
             </Button>
@@ -132,73 +132,71 @@ export function BrainDump() {
               <PlusIcon size={14} /> New Task
             </Button>
           </>
-        } />
-      
+        }
+      />
 
       <QuickCapture value={capture} onChange={setCapture} onSubmit={quickCapture} className="mb-4" />
 
-      <div className="mb-4 flex items-center gap-2.5">
-        <div className="relative flex-1">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="relative min-w-[200px] flex-1">
           <SearchIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search everything…"
-            className={cn(inputClass, 'bg-surface pl-9 shadow-card ring-0')} />
-          
-        </div>
-        <Select
-          value={areaFilter}
-          onChange={(e) => setAreaFilter(e.target.value)}
-          className="w-[140px] bg-surface shadow-card ring-0">
-          
-          <option value="All">All areas</option>
-          {areas.map((a) =>
-          <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          )}
-        </Select>
-        <Select
-          value={priorityFilter}
-          onChange={(e) => setPriorityFilter(e.target.value)}
-          className="w-[140px] bg-surface shadow-card ring-0">
-          
-          <option value="All">All priorities</option>
-          {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((p) =>
-          <option key={p}>{p}</option>
-          )}
-        </Select>
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-[150px] bg-surface shadow-card ring-0">
-          
-          <option value="All">Any status</option>
-          {statuses.map((s) =>
-          <option key={s}>{s}</option>
-          )}
-        </Select>
-        {filtersActive &&
-        <Button
-          onClick={() => {
-            setQuery('');
-            setAreaFilter('All');
-            setPriorityFilter('All');
-            setStatusFilter('All');
-          }}>
-          
-            Clear
-          </Button>
-        }
-        <div className="flex items-center gap-0.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-0.5 shadow-card">
-          <ViewTab active={view === 'table'} onClick={() => setView('table')} icon={ListIcon} label="Table" />
-          <ViewTab
-            active={view === 'kanban'}
-            onClick={() => setView('kanban')}
-            icon={ColumnsIcon}
-            label="Kanban"
+            className={cn(inputClass, 'bg-surface pl-9 shadow-card ring-0')}
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <Select
+            value={areaFilter}
+            onChange={(e) => setAreaFilter(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+            <option value="All">All areas</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+            <option value="All">All priorities</option>
+            {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </Select>
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[140px] bg-surface shadow-card ring-0">
+            <option value="All">Any status</option>
+            {statuses.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </Select>
+          {filtersActive && (
+            <Button
+              onClick={() => {
+                setQuery('');
+                setAreaFilter('All');
+                setPriorityFilter('All');
+                setStatusFilter('All');
+              }}>
+              Clear
+            </Button>
+          )}
+          <div className="flex items-center gap-0.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-0.5 shadow-card ml-auto sm:ml-0">
+            <ViewTab active={view === 'table'} onClick={() => setView('table')} icon={ListIcon} label="Table" />
+            <ViewTab
+              active={view === 'kanban'}
+              onClick={() => setView('kanban')}
+              icon={ColumnsIcon}
+              label="Kanban"
+            />
+          </div>
         </div>
       </div>
 
@@ -208,9 +206,9 @@ export function BrainDump() {
           body="Adjust the filters, or capture the next thing on your mind above."
         />
       ) : view === 'table' ? (
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-x-auto pb-2">
           {grouped.map(({ area, projects: areaProjects }) => (
-            <Card key={area.id} className="overflow-hidden">
+            <Card key={area.id} className="overflow-hidden min-w-[680px] sm:min-w-0">
               <button
                 onClick={() => setCollapsed((c) => ({ ...c, [area.id]: !c[area.id] }))}
                 className="flex w-full items-center gap-2.5 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.02]">
@@ -252,7 +250,7 @@ export function BrainDump() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {statuses.map((status) => {
             const cards = filtered
               .filter((t) => t.status === status)

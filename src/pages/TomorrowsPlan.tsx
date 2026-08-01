@@ -106,7 +106,7 @@ export function TomorrowsPlan() {
   };
 
   return (
-    <div className="mx-auto max-w-[1080px] px-10 py-9">
+    <div className="mx-auto max-w-[1080px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title={`Tomorrow's Plan — ${tomorrowDateLabel}`}
         subtitle={`Scheduled for ${tomorrowDateFull}. Will become Today's Plan automatically on the next day.`}
@@ -126,23 +126,23 @@ export function TomorrowsPlan() {
       />
 
       {/* Rollover Info Banner */}
-      <div className="mb-4 flex items-center justify-between rounded-2xl bg-accent-soft px-5 py-3.5 text-[13px] text-accent">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-accent-soft px-4 sm:px-5 py-3.5 text-[13px] text-accent">
         <div className="flex items-center gap-2">
-          <MoonIcon size={16} />
+          <MoonIcon size={16} className="shrink-0" />
           <span className="font-medium">
             This plan is scheduled for {tomorrowDateFull} ({tomorrowDateLabel}). It will automatically promote to Today's Plan at midnight.
           </span>
         </div>
         <button
           onClick={handleForceRollover}
-          className="font-semibold underline hover:text-accent-hover text-[12px]"
+          className="font-semibold underline hover:text-accent-hover text-[12px] shrink-0 text-left sm:text-right"
         >
           Activate Plan Today
         </button>
       </div>
 
       {/* Config & Capacity */}
-      <Card className="mb-4 grid grid-cols-4 gap-6 p-5">
+      <Card className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 p-4 sm:p-5">
         <Field label="Tomorrow's Day Start">
           <input
             type="time"

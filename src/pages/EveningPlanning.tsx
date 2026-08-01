@@ -154,7 +154,7 @@ export function EveningPlanning() {
   };
 
   return (
-    <div className="mx-auto max-w-[1080px] px-10 py-9">
+    <div className="mx-auto max-w-[1080px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title="Evening Planning"
         subtitle={`Planning for ${tomorrowDateFull} (${tomorrowDateLabel}). Wrap up today, pick tasks for tomorrow, and auto-generate your schedule.`}
@@ -169,32 +169,24 @@ export function EveningPlanning() {
       <section className="mb-6">
         <h2 className="mb-3 text-[14px] font-semibold text-ink flex items-center gap-2">
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">1</span>
-          Today's Reflection & Wrap-up
+          Today's Summary
         </h2>
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-[15px] font-medium text-ink">
-                {completedTodayCount} of {plannedTasks.length} planned tasks completed today
+                Completed {completedTodayCount} of {plannedTasks.length} planned tasks today
               </p>
               <p className="mt-0.5 text-[12px] text-ink-muted">
                 {unfinishedToday.length === 0
-                  ? 'Great job! Everything planned for today is done.'
-                  : `${unfinishedToday.length} task(s) remain unfinished.`}
+                  ? 'All planned tasks were finished today! Outstanding job.'
+                  : `${unfinishedToday.length} unfinished task(s) remaining.`}
               </p>
             </div>
-            {unfinishedToday.length > 0 && (
-              <Button
-                onClick={() => {
-                  unfinishedToday.forEach((t) => {
-                    if (!t.plannedTomorrow) {
-                      dispatch({ type: 'TOGGLE_PLAN_TOMORROW', id: t.id });
-                    }
-                  });
-                }}
-              >
-                <MoonIcon size={14} /> Move all unfinished to Tomorrow
-              </Button>
+            {completedTodayCount > 0 && (
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
+                <CheckIcon size={16} />
+              </span>
             )}
           </div>
 
@@ -203,7 +195,7 @@ export function EveningPlanning() {
               {unfinishedToday.map((t) => {
                 const meta = describe(t);
                 return (
-                  <li key={t.id} className="flex items-center justify-between py-2 text-[13px]">
+                  <li key={t.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2 text-[13px]">
                     <div className="min-w-0 flex-1">
                       <span className="font-medium text-ink">{t.title}</span>
                       <span className="ml-2 text-[11px] text-ink-muted">
@@ -239,7 +231,7 @@ export function EveningPlanning() {
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">2</span>
           Tomorrow's Target Hours & Capacity ({tomorrowDateLabel})
         </h2>
-        <Card className="grid grid-cols-5 gap-4 p-5">
+        <Card className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-4 sm:p-5">
           <Field label="Target Plan Date">
             <input
               type="date"

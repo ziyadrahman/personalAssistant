@@ -14,15 +14,15 @@ function Modal({
 }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4 backdrop-blur-md"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-3 sm:px-4 py-4 backdrop-blur-md"
       onMouseDown={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={title}>
       <div
-        className="w-full max-w-[520px] overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/90 backdrop-blur-2xl shadow-pop"
+        className="w-full max-w-[520px] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/95 backdrop-blur-2xl shadow-pop"
         onMouseDown={(e) => e.stopPropagation()}>
-        <header className="flex items-start justify-between border-b border-white/[0.08] px-6 py-4">
+        <header className="flex items-start justify-between border-b border-white/[0.08] px-5 sm:px-6 py-4 shrink-0">
           <div>
             <h2 className="text-[15px] font-medium text-slate-100">{title}</h2>
             {subtitle && <p className="mt-0.5 text-[12px] text-slate-400">{subtitle}</p>}
@@ -34,8 +34,8 @@ function Modal({
             <XIcon size={15} />
           </button>
         </header>
-        <div className="space-y-4 px-6 py-5">{children}</div>
-        <footer className="flex justify-end gap-2 border-t border-white/[0.08] px-6 py-4">{footer}</footer>
+        <div className="space-y-4 px-5 sm:px-6 py-5 overflow-y-auto flex-1">{children}</div>
+        <footer className="flex justify-end gap-2 border-t border-white/[0.08] px-5 sm:px-6 py-4 shrink-0">{footer}</footer>
       </div>
     </div>
   );
@@ -101,7 +101,7 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
           className={inputClass}
         />
       </Field>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Field label="Area">
           <Select
             value={areaId}
@@ -150,7 +150,7 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
           className={inputClass}
         />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Estimated duration">
           <Select value={estimateMin} onChange={(e) => setEstimateMin(Number(e.target.value))}>
             {[10, 15, 20, 30, 45, 60, 75, 90, 120, 180].map((m) => (

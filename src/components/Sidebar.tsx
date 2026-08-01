@@ -27,12 +27,20 @@ const nav = [
 { to: '/settings', label: 'Settings', icon: SettingsIcon, key: 'S' }];
 
 
-export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
+export function Sidebar({
+  onOpenPalette,
+  onItemClick,
+  className
+}: {
+  onOpenPalette: () => void;
+  onItemClick?: () => void;
+  className?: string;
+}) {
   const { settings, activeTask, elapsedMs, timer, plannedTasks } = useStore();
   const done = plannedTasks.filter((t) => t.status === 'Completed').length;
 
   return (
-    <aside className="flex h-full w-[236px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0E0F17]/70 backdrop-blur-xl px-3 py-4 select-none">
+    <aside className={cn('flex h-full w-[236px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0E0F17]/90 md:bg-[#0E0F17]/70 backdrop-blur-xl px-3 py-4 select-none', className)}>
       <div className="mb-4 flex items-center gap-2.5 px-2.5">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 text-[13px] font-semibold text-white shadow-[0_0_12px_rgba(139,92,246,0.35)] border border-violet-400/30">
           {settings.userName.slice(0, 1)}
@@ -44,7 +52,10 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
       </div>
 
       <button
-        onClick={onOpenPalette}
+        onClick={() => {
+          onOpenPalette();
+          onItemClick?.();
+        }}
         className="mb-5 flex h-9 w-full items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 text-[13px] text-ink-faint shadow-card transition-all duration-150 hover:bg-white/[0.07] hover:text-ink-soft hover:border-white/[0.14] hover:shadow-[0_0_15px_rgba(167,139,250,0.1)]">
         <CommandIcon size={14} className="text-violet-400/70" />
         <span className="flex-1 text-left">Jump to…</span>
@@ -57,6 +68,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
             key={item.to}
             to={item.to}
             end={item.end}
+            onClick={onItemClick}
             className={({ isActive }) =>
               cn(
                 'group flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-all duration-150 border',
@@ -78,7 +90,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
         ))}
       </nav>
 
-      <div className="mt-auto space-y-2 px-1">
+      <div className="mt-auto space-y-2 px-1 pt-4">
         {activeTask ? (
           <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 shadow-[0_0_20px_rgba(139,92,246,0.15)] backdrop-blur-md">
             <div className="flex items-center gap-1.5">
