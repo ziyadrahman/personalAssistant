@@ -44,9 +44,9 @@ export function Button({ variant = 'secondary', size = 'md', className, ...props
   return <button className={cn(base, sizes[size], variants[variant], className)} {...props} />;
 }
 
-export function Kbd({ children }: { children: React.ReactNode }) {
+export function Kbd({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-[5px] bg-white/[0.08] border border-white/[0.1] px-1.5 font-sans text-[11px] font-medium text-ink-muted shadow-inner">
+    <kbd className={cn("inline-flex h-5 min-w-[20px] items-center justify-center rounded-[5px] bg-white/[0.08] border border-white/[0.1] px-1.5 font-sans text-[11px] font-medium text-ink-muted shadow-inner", className)}>
       {children}
     </kbd>
   );
