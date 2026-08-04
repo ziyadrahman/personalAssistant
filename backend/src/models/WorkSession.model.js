@@ -56,6 +56,11 @@ const workSessionSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true
+    },
+    status: {
+      type: String,
+      enum: ['Completed', 'Paused', 'Skipped', 'In Progress'],
+      default: 'Completed'
     }
   },
   {

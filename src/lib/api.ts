@@ -161,7 +161,7 @@ export const api = {
   timer: {
     recordEvent: (data: {
       subtaskId: string;
-      eventType: 'START' | 'PAUSE' | 'RESUME' | 'FINISH';
+      eventType: 'START' | 'PAUSE' | 'RESUME' | 'FINISH' | 'SKIP';
       accumulatedMs?: number;
       segmentStart?: number | null;
       firstStartedAt?: number | null;

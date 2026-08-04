@@ -62,6 +62,7 @@ export interface Session {
   /** ms epoch */
   startedAt: number;
   finishedAt: number;
+  status?: 'Completed' | 'Paused' | 'Skipped' | 'In Progress';
   notes: string;
 }
 

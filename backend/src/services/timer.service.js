@@ -9,7 +9,7 @@ class TimerService {
     if (!subtaskId) {
       throw ApiError.badRequest('subtaskId is required for timer events');
     }
-    if (!['START', 'PAUSE', 'RESUME', 'FINISH'].includes(eventType)) {
+    if (!['START', 'PAUSE', 'RESUME', 'FINISH', 'SKIP'].includes(eventType)) {
       throw ApiError.badRequest('Invalid eventType');
     }
 
@@ -72,11 +72,12 @@ class TimerService {
       { new: true, upsert: true }
     );
 
-    // 4. On FINISH, optionally create WorkSession if sessionMeta provided
+    // 4. Create WorkSession if sessionMeta provided or eventType is FINISH/PAUSE/SKIP
     let createdSession = null;
-    if (eventType === 'FINISH' && sessionMeta && updatedSubtask) {
+    if (sessionMeta && updatedSubtask) {
       const actualMin = Math.max(1, Math.round(workedMs / 60000));
       const startedAt = firstStartedAt ? new Date(firstStartedAt) : new Date(timestamp.getTime() - workedMs);
+      const defaultStatus = eventType === 'FINISH' ? 'Completed' : eventType === 'SKIP' ? 'Skipped' : 'Paused';
       
       createdSession = await WorkSession.create({
         userId,
@@ -90,6 +91,7 @@ class TimerService {
         actualMin,
         startedAt,
         finishedAt: timestamp,
+        status: sessionMeta.status || defaultStatus,
         notes: notes || ''
       });
     }
