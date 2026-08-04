@@ -77,7 +77,22 @@ function elapsedOf(timer: Timer, now: number): number {
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'SET_INITIAL_DATA':
+    case 'SET_INITIAL_DATA': {
+      const active = action.payload.settings?.activeTimer;
+      let restoredTimer = state.timer;
+      if (active && active.subtaskId && (active.status === 'running' || active.status === 'paused')) {
+        const subtaskIdStr = typeof active.subtaskId === 'object' && active.subtaskId !== null ? ((active.subtaskId as any)._id || (active.subtaskId as any).id) : String(active.subtaskId);
+        const subtaskExists = action.payload.subtasks.some((s) => s.id === subtaskIdStr);
+        if (subtaskExists) {
+          restoredTimer = {
+            subtaskId: subtaskIdStr,
+            status: active.status as 'running' | 'paused',
+            segmentStart: active.segmentStart ? new Date(active.segmentStart).getTime() : null,
+            accumulatedMs: active.accumulatedMs || 0,
+            firstStartedAt: active.firstStartedAt ? new Date(active.firstStartedAt).getTime() : null
+          };
+        }
+      }
       return {
         ...state,
         areas: action.payload.areas,
@@ -86,8 +101,10 @@ function reducer(state: State, action: Action): State {
         subtasks: action.payload.subtasks,
         sessions: action.payload.sessions,
         settings: action.payload.settings ? { ...state.settings, ...action.payload.settings } : state.settings,
+        timer: restoredTimer,
         loading: false
       };
+    }
     case 'START': {
       const now = Date.now();
       let next = state;
@@ -612,33 +629,120 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
             break;
           }
+          case 'START': {
+            const prevSubtaskId = state.timer.subtaskId;
+            const now = Date.now();
+            if (prevSubtaskId && prevSubtaskId !== action.id) {
+              const banked = elapsedOf(state.timer, now);
+              await api.timer.recordEvent({
+                subtaskId: prevSubtaskId,
+                eventType: 'PAUSE',
+                accumulatedMs: banked,
+                firstStartedAt: state.timer.firstStartedAt
+              }).catch((e) => console.warn('Failed to record PAUSE for previous task:', e));
+            }
+            const target = state.subtasks.find((s) => s.id === action.id);
+            const accum = target ? target.workedMs : 0;
+            const firstStartedAt = state.timer.subtaskId === action.id ? state.timer.firstStartedAt ?? now : now;
+            await api.timer.recordEvent({
+              subtaskId: action.id,
+              eventType: 'START',
+              accumulatedMs: accum,
+              segmentStart: now,
+              firstStartedAt
+            }).catch((e) => console.warn('Failed to record START timer event:', e));
+            break;
+          }
+          case 'PAUSE': {
+            if (state.timer.subtaskId) {
+              const now = Date.now();
+              const banked = elapsedOf(state.timer, now);
+              await api.timer.recordEvent({
+                subtaskId: state.timer.subtaskId,
+                eventType: 'PAUSE',
+                accumulatedMs: banked,
+                firstStartedAt: state.timer.firstStartedAt
+              }).catch((e) => console.warn('Failed to record PAUSE timer event:', e));
+            }
+            break;
+          }
+          case 'RESUME': {
+            if (state.timer.subtaskId) {
+              const now = Date.now();
+              await api.timer.recordEvent({
+                subtaskId: state.timer.subtaskId,
+                eventType: 'RESUME',
+                accumulatedMs: state.timer.accumulatedMs,
+                segmentStart: now,
+                firstStartedAt: state.timer.firstStartedAt ?? now
+              }).catch((e) => console.warn('Failed to record RESUME timer event:', e));
+            }
+            break;
+          }
+          case 'SKIP': {
+            const id = state.timer.subtaskId;
+            if (id) {
+              const now = Date.now();
+              const banked = elapsedOf(state.timer, now);
+              await api.timer.recordEvent({
+                subtaskId: id,
+                eventType: 'PAUSE',
+                accumulatedMs: banked,
+                firstStartedAt: state.timer.firstStartedAt
+              }).catch((e) => console.warn('Failed to record SKIP timer event:', e));
+
+              const subtasks = state.subtasks.map((s) =>
+                s.id === id ? { ...s, status: 'Paused' as const, workedMs: banked } : s
+              );
+              const nextTask = findNext(subtasks, id);
+              if (nextTask) {
+                await api.timer.recordEvent({
+                  subtaskId: nextTask.id,
+                  eventType: 'START',
+                  accumulatedMs: nextTask.workedMs,
+                  segmentStart: now,
+                  firstStartedAt: now
+                }).catch((e) => console.warn('Failed to record auto START timer event for next task:', e));
+              }
+            }
+            break;
+          }
           case 'FINISH': {
             const id = state.timer.subtaskId;
             if (id) {
               const task = state.subtasks.find((s) => s.id === id);
               if (task) {
-                const totalMs = elapsedOf(state.timer, Date.now());
-                const actualMin = Math.max(1, Math.round(totalMs / 60000));
+                const now = Date.now();
+                const totalMs = elapsedOf(state.timer, now);
                 const meta = describe(state, task);
 
-                await api.workSessions.create({
+                await api.timer.recordEvent({
                   subtaskId: id,
-                  date: isoDate(),
-                  areaName: meta.area,
-                  projectName: meta.project,
-                  mainTaskName: meta.mainTask,
-                  subtaskName: task.title,
-                  estimateMin: task.estimateMin,
-                  actualMin,
-                  startedAt: new Date(state.timer.firstStartedAt ?? Date.now() - totalMs).toISOString(),
-                  finishedAt: new Date().toISOString(),
-                  notes: action.notes ?? ''
-                });
+                  eventType: 'FINISH',
+                  accumulatedMs: totalMs,
+                  firstStartedAt: state.timer.firstStartedAt ?? (now - totalMs),
+                  notes: action.notes ?? '',
+                  sessionMeta: {
+                    date: isoDate(),
+                    areaName: meta.area,
+                    projectName: meta.project,
+                    mainTaskName: meta.mainTask
+                  }
+                }).catch((e) => console.warn('Failed to record FINISH timer event:', e));
 
-                await api.subtasks.update(id, {
-                  status: 'Completed',
-                  workedMs: totalMs
-                });
+                const subtasks = state.subtasks.map((s) =>
+                  s.id === id ? { ...s, status: 'Completed' as const, workedMs: totalMs } : s
+                );
+                const nextTask = state.settings.autoStartNext ? findNext(subtasks, id) : null;
+                if (nextTask) {
+                  await api.timer.recordEvent({
+                    subtaskId: nextTask.id,
+                    eventType: 'START',
+                    accumulatedMs: nextTask.workedMs,
+                    segmentStart: now,
+                    firstStartedAt: now
+                  }).catch((e) => console.warn('Failed to auto start next task timer event:', e));
+                }
               }
             }
             break;

@@ -157,5 +157,17 @@ export const api = {
     get: () => request('/settings'),
     update: (data: any) =>
       request('/settings', { method: 'PATCH', body: JSON.stringify(data) })
+  },
+  timer: {
+    recordEvent: (data: {
+      subtaskId: string;
+      eventType: 'START' | 'PAUSE' | 'RESUME' | 'FINISH';
+      accumulatedMs?: number;
+      segmentStart?: number | null;
+      firstStartedAt?: number | null;
+      notes?: string;
+      sessionMeta?: Record<string, any>;
+    }) => request('/timer/event', { method: 'POST', body: JSON.stringify(data) }),
+    getEvents: (subtaskId?: string) => request(subtaskId ? `/timer/events?subtaskId=${subtaskId}` : '/timer/events')
   }
 };

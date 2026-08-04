@@ -45,6 +45,30 @@ const settingsSchema = new mongoose.Schema(
     soundOnFinish: {
       type: Boolean,
       default: true
+    },
+    activeTimer: {
+      subtaskId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'SubTask',
+        default: null
+      },
+      status: {
+        type: String,
+        enum: ['idle', 'running', 'paused'],
+        default: 'idle'
+      },
+      segmentStart: {
+        type: Date,
+        default: null
+      },
+      accumulatedMs: {
+        type: Number,
+        default: 0
+      },
+      firstStartedAt: {
+        type: Date,
+        default: null
+      }
     }
   },
   {

@@ -78,6 +78,14 @@ export interface Timer {
   firstStartedAt: number | null;
 }
 
+export interface ActiveTimerData {
+  subtaskId: string | null;
+  status: 'idle' | 'running' | 'paused';
+  segmentStart?: string | number | null;
+  accumulatedMs?: number;
+  firstStartedAt?: string | number | null;
+}
+
 export interface Settings {
   userName: string;
   /** minutes from midnight */
@@ -89,4 +97,5 @@ export interface Settings {
   breakEveryMin: number;
   breakLengthMin: number;
   soundOnFinish: boolean;
+  activeTimer?: ActiveTimerData;
 }
