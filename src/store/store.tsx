@@ -49,6 +49,7 @@ type Action =
 { type: 'ADD_AREA'; area: Area } |
 { type: 'ADD_SUBTASK'; subtask: Subtask } |
 { type: 'ADD_PROJECT'; project: Project; mainTask: MainTask } |
+{ type: 'ADD_MAIN_TASK'; mainTask: MainTask } |
 { type: 'TOGGLE_CHECK'; id: string; itemId: string } |
 { type: 'MOVE_ORDER'; id: string; direction: -1 | 1 } |
 { type: 'UPDATE_SETTINGS'; patch: Partial<Settings> } |
@@ -401,6 +402,11 @@ function reducer(state: State, action: Action): State {
         projects: [...state.projects, action.project],
         mainTasks: [...state.mainTasks, action.mainTask]
       };
+    case 'ADD_MAIN_TASK':
+      return {
+        ...state,
+        mainTasks: [...state.mainTasks, action.mainTask]
+      };
     case 'TOGGLE_CHECK':
       return {
         ...state,
@@ -677,6 +683,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   }
                 });
               }
+            }
+            break;
+          }
+          case 'ADD_MAIN_TASK': {
+            const createdMain = await api.mainTasks.create({
+              projectId: action.mainTask.projectId,
+              name: action.mainTask.name
+            });
+            if (createdMain?.id) {
+              rawDispatch({
+                type: 'SET_INITIAL_DATA',
+                payload: {
+                  areas: state.areas,
+                  projects: state.projects,
+                  mainTasks: state.mainTasks.map((m) => (m.id === action.mainTask.id ? { ...m, id: createdMain.id } : m)),
+                  subtasks: state.subtasks,
+                  sessions: state.sessions,
+                  settings: state.settings
+                }
+              });
             }
             break;
           }
