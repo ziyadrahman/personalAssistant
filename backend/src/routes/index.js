@@ -11,6 +11,7 @@ const workSessionRoutes = require('./workSession.routes');
 const parkingLotRoutes = require('./parkingLot.routes');
 const settingsRoutes = require('./settings.routes');
 const timerRoutes = require('./timer.routes');
+const aiRoutes = require('./ai.routes');
 
 router.use('/auth', authRoutes);
 router.use('/areas', areaRoutes);
@@ -22,5 +23,6 @@ router.use('/work-sessions', workSessionRoutes);
 router.use('/parking-lot', parkingLotRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/timer', timerRoutes);
+router.use('/ai', aiRoutes);
 
 module.exports = router;
