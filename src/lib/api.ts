@@ -31,7 +31,7 @@ const transformId = (item: any): any => {
   return item;
 };
 
-async function request(endpoint: string, options: RequestInit = {}) {
+async function request(endpoint: string, options: RequestInit = {}, isRetry = false): Promise<any> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...getAuthHeader(),
@@ -42,6 +42,12 @@ async function request(endpoint: string, options: RequestInit = {}) {
     ...options,
     headers
   });
+
+  if (response.status === 401 && !endpoint.startsWith('/auth/') && !isRetry) {
+    localStorage.removeItem('token');
+    await api.auth.ensureAuth();
+    return request(endpoint, options, true);
+  }
 
   const json = await response.json();
 
@@ -81,10 +87,15 @@ export const api = {
 
       try {
         const data = await api.auth.login('alex@example.com', 'password123');
-        return data.token;
+        return data?.token || null;
       } catch (err) {
-        const data = await api.auth.register('Alex Sterling', 'alex@example.com', 'password123');
-        return data.token;
+        try {
+          const data = await api.auth.register('Alex Sterling', 'alex@example.com', 'password123');
+          return data?.token || null;
+        } catch (regErr) {
+          console.warn('Failed to auto register/login:', regErr);
+          return null;
+        }
       }
     }
   },
