@@ -19,7 +19,7 @@ class AIService {
    * Generates Daily Advisor recommendations based on user context.
    *
    * @param {Object} context - Compact context payload built by aiContextBuilder.
-   * @returns {Promise<Object>} Structured daily advisor output.
+   * @returns {Promise<Object>} Structured daily advisor output along with prompt and token usage metadata.
    */
   async getDailyAdvisorRecommendation(context) {
     if (!this.apiKey) {
@@ -101,7 +101,21 @@ Produce the structured JSON response now:
         .trim();
 
       const parsedData = JSON.parse(cleanedJsonText);
-      return parsedData;
+      
+      const usageMetadata = response.usageMetadata || {
+        promptTokenCount: 0,
+        candidatesTokenCount: 0,
+        totalTokenCount: 0
+      };
+
+      return {
+        data: parsedData,
+        meta: {
+          model: this.modelName,
+          promptSent: fullPrompt,
+          usageMetadata
+        }
+      };
     } catch (error) {
       console.error('❌ Gemini Daily Advisor API Error:', error.message);
       if (error instanceof SyntaxError) {

@@ -19,8 +19,12 @@ import { AreaDot, Button, Card, cn, EmptyState, Kbd, PriorityTag, StatusTag } fr
 import { fmtClock, fmtDuration, fmtStopwatch, nowMinutes } from '../lib/time';
 import { buildSchedule } from '../lib/schedule';
 
+import { useState } from 'react';
+import { AIDailyAdvisorModal } from '../components/AIDailyAdvisorModal';
+
 export function Dashboard() {
   const navigate = useNavigate();
+  const [aiAdvisorOpen, setAiAdvisorOpen] = useState(false);
   const store = useStore();
   const {
     activeTask,
@@ -90,6 +94,12 @@ export function Dashboard() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <Button
+            onClick={() => setAiAdvisorOpen(true)}
+            className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium shadow-md transition-all hover:scale-[1.02]"
+          >
+            <SparklesIcon size={14} className="text-amber-300 animate-pulse" /> Ask AI Advisor
+          </Button>
           <Button onClick={() => navigate('/today')}>Today's Plan</Button>
           <Button onClick={() => navigate('/evening')}>
             <MoonIcon size={14} /> Evening Planning
@@ -343,6 +353,7 @@ export function Dashboard() {
           )}
         </Card>
       </section>
+      <AIDailyAdvisorModal isOpen={aiAdvisorOpen} onClose={() => setAiAdvisorOpen(false)} />
     </div>
   );
 }

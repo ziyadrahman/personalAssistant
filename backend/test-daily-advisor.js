@@ -115,19 +115,18 @@ async function runTests() {
     // TEST 2: Gemini Integration & Valid Advisor Response
     // =========================================================================
     console.log('\n--- TEST 2: Gemini Daily Advisor Live Call ---');
-    let aiResponse;
     try {
-      aiResponse = await aiService.getDailyAdvisorRecommendation(context);
-      console.log('Raw Gemini Output Summary:', aiResponse.summary);
-      console.log('Recommended Tasks Count:', aiResponse.recommendedTasks?.length);
-      console.log('Warnings:', aiResponse.warnings);
-      console.log('Insights:', aiResponse.insights);
+      const { data: rawAiResponse, meta } = await aiService.getDailyAdvisorRecommendation(context);
+      console.log('Raw Gemini Output Summary:', rawAiResponse.summary);
+      console.log('Recommended Tasks Count:', rawAiResponse.recommendedTasks?.length);
+      console.log('Usage Metadata:', meta.usageMetadata);
+      console.log('Prompt Sent Snippet:', meta.promptSent.substring(0, 150) + '...');
 
-      const sanitized = validateAndSanitizeAdvisorResponse(aiResponse, context.tasks);
+      const sanitized = validateAndSanitizeAdvisorResponse(rawAiResponse, context.tasks);
       console.log('Sanitized Response Validated Tasks:', sanitized.recommendedTasks.map(t => t.title));
       
       if (sanitized.summary && Array.isArray(sanitized.recommendedTasks) && sanitized.capacity) {
-        console.log('✅ TEST 2 PASSED: Gemini API returned valid, structured daily advice.');
+        console.log('✅ TEST 2 PASSED: Gemini API returned valid daily advice with prompt & usage metadata.');
       } else {
         console.error('❌ TEST 2 FAILED: Response missing required structure.');
       }

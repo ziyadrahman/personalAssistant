@@ -180,5 +180,12 @@ export const api = {
       sessionMeta?: Record<string, any>;
     }) => request('/timer/event', { method: 'POST', body: JSON.stringify(data) }),
     getEvents: (subtaskId?: string) => request(subtaskId ? `/timer/events?subtaskId=${subtaskId}` : '/timer/events')
+  },
+  ai: {
+    getDailyAdvisor: (date?: string) =>
+      request('/ai/daily-advisor', {
+        method: 'POST',
+        body: JSON.stringify({ date })
+      })
   }
 };

@@ -24,21 +24,33 @@ const getDailyAdvisor = asyncWrapper(async (req, res) => {
         recommendedTasks: [],
         capacity: context.capacity,
         warnings: ["No tasks found in plan or backlog for today."],
-        insights: ["Great time to plan your upcoming goals or add new subtasks!"]
+        insights: ["Great time to plan your upcoming goals or add new subtasks!"],
+        _meta: {
+          model: 'n/a',
+          promptSent: 'No candidate tasks found for today. Prompt was not sent.',
+          usageMetadata: {
+            promptTokenCount: 0,
+            candidatesTokenCount: 0,
+            totalTokenCount: 0
+          }
+        }
       }
     });
   }
 
   // 3. Request Gemini AI recommendation
-  const rawAiResponse = await aiService.getDailyAdvisorRecommendation(context);
+  const { data: rawAiResponse, meta } = await aiService.getDailyAdvisorRecommendation(context);
 
   // 4. Validate AI output schema and sanitize task IDs
   const sanitizedResponse = validateAndSanitizeAdvisorResponse(rawAiResponse, context.tasks);
 
-  // 5. Return structured response
+  // 5. Return structured response along with metadata
   res.status(200).json({
     success: true,
-    data: sanitizedResponse
+    data: {
+      ...sanitizedResponse,
+      _meta: meta
+    }
   });
 });
 

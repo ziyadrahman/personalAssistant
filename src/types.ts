@@ -100,3 +100,34 @@ export interface Settings {
   soundOnFinish: boolean;
   activeTimer?: ActiveTimerData;
 }
+
+export interface AIMeta {
+  model: string;
+  promptSent: string;
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    totalTokenCount?: number;
+  };
+}
+
+export interface RecommendedTask {
+  subTaskId: string;
+  title?: string;
+  reason: string;
+  suggestedOrder: number;
+  estimatedMinutes: number;
+}
+
+export interface DailyAdvisorData {
+  summary: string;
+  recommendedTasks: RecommendedTask[];
+  capacity: {
+    availableMinutes: number;
+    plannedMinutes: number;
+    overCapacity: boolean;
+  };
+  warnings: string[];
+  insights: string[];
+  _meta?: AIMeta;
+}

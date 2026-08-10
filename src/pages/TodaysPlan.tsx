@@ -9,6 +9,7 @@ import {
   MoonIcon,
   PlayIcon,
   PlusIcon,
+  SparklesIcon,
   XIcon } from
 'lucide-react';
 import { useStore } from '../store/store';
@@ -27,6 +28,7 @@ import {
 '../components/ui';
 import { fmtClock, fmtDuration, nowMinutes, parseClock, toInputClock } from '../lib/time';
 import { buildSchedule } from '../lib/schedule';
+import { AIDailyAdvisorModal } from '../components/AIDailyAdvisorModal';
 
 export function TodaysPlan() {
   const navigate = useNavigate();
@@ -42,6 +44,7 @@ export function TodaysPlan() {
     priorityRank
   } = useStore();
   const [picker, setPicker] = useState(false);
+  const [aiAdvisorOpen, setAiAdvisorOpen] = useState(false);
 
   const schedule = useMemo(
     () =>
@@ -86,6 +89,12 @@ export function TodaysPlan() {
         subtitle="Built automatically from your estimates. Nothing here is dragged by hand."
         actions={
           <>
+            <Button
+              onClick={() => setAiAdvisorOpen(true)}
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium shadow-md transition-all hover:scale-[1.02]"
+            >
+              <SparklesIcon size={14} className="text-amber-300 animate-pulse" /> Ask AI Advisor
+            </Button>
             <Button onClick={() => setPicker(true)}>
               <PlusIcon size={14} /> Add from Brain Dump
             </Button>
@@ -327,6 +336,7 @@ export function TodaysPlan() {
       }
 
       {picker && <TaskPicker tasks={available} onClose={() => setPicker(false)} />}
+      <AIDailyAdvisorModal isOpen={aiAdvisorOpen} onClose={() => setAiAdvisorOpen(false)} />
     </div>);
 
 }
