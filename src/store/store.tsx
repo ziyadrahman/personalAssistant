@@ -862,6 +862,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             await api.settings.update(action.patch);
             break;
           }
+          case 'UPDATE_SESSION': {
+            await api.workSessions.update(action.id, action.patch).catch((e) => console.warn('Failed to update work session:', e));
+            break;
+          }
           default:
             break;
         }

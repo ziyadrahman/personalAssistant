@@ -23,8 +23,17 @@ const createWorkSessionSchema = Joi.object({
 });
 
 const updateWorkSessionSchema = Joi.object({
-  notes: Joi.string().allow('').optional(),
-  actualMin: Joi.number().min(0).optional()
+  date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  areaName: Joi.string().allow('').optional(),
+  projectName: Joi.string().allow('').optional(),
+  mainTaskName: Joi.string().allow('').optional(),
+  subtaskName: Joi.string().optional(),
+  estimateMin: Joi.number().min(0).optional(),
+  actualMin: Joi.number().min(0).optional(),
+  startedAt: Joi.date().optional(),
+  finishedAt: Joi.date().optional(),
+  status: Joi.string().valid('Completed', 'Paused', 'Skipped', 'In Progress').optional(),
+  notes: Joi.string().allow('').optional()
 });
 
 module.exports = {

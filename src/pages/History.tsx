@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { SearchIcon } from 'lucide-react';
+import { AlertCircleIcon, ClockIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useStore } from '../store/store';
-import { Button, Card, cn, EmptyState, inputClass, PageHeader, Select } from '../components/ui';
-import { fmtDate, fmtDuration, fmtDurationSigned, fmtTimeOfDay, isoDate } from '../lib/time';
+import { Button, Card, cn, EmptyState, Field, inputClass, PageHeader, Select } from '../components/ui';
+import { fmtDate, fmtDuration, fmtDurationSigned, fmtTimeOfDay, isoDate, minutesFromEpoch, toInputClock } from '../lib/time';
+import { Session } from '../types';
 
 export function History() {
   const { sessions, areas } = useStore();
@@ -11,29 +12,30 @@ export function History() {
   const [range, setRange] = useState('30');
   const [accuracy, setAccuracy] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [editingSession, setEditingSession] = useState<Session | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - Number(range));
     const cutoffIso = isoDate(cutoff);
-    return sessions.
-    filter((s) => area === 'All' ? true : s.areaName === area).
-    filter((s) => range === 'all' ? true : s.date >= cutoffIso).
-    filter((s) => statusFilter === 'All' ? true : (s.status || 'Completed') === statusFilter).
-    filter((s) => {
-      if (accuracy === 'All') return true;
-      const diff = s.actualMin - s.estimateMin;
-      return accuracy === 'over' ? diff > 0 : diff <= 0;
-    }).
-    filter((s) =>
-    q ?
-    `${s.subtaskName} ${s.mainTaskName} ${s.projectName} ${s.areaName} ${s.notes} ${s.status || ''}`.
-    toLowerCase().
-    includes(q) :
-    true
-    ).
-    sort((a, b) => b.finishedAt - a.finishedAt);
+    return sessions
+      .filter((s) => (area === 'All' ? true : s.areaName === area))
+      .filter((s) => (range === 'all' ? true : s.date >= cutoffIso))
+      .filter((s) => (statusFilter === 'All' ? true : (s.status || 'Completed') === statusFilter))
+      .filter((s) => {
+        if (accuracy === 'All') return true;
+        const diff = s.actualMin - s.estimateMin;
+        return accuracy === 'over' ? diff > 0 : diff <= 0;
+      })
+      .filter((s) =>
+        q
+          ? `${s.subtaskName} ${s.mainTaskName} ${s.projectName} ${s.areaName} ${s.notes} ${s.status || ''}`
+              .toLowerCase()
+              .includes(q)
+          : true
+      )
+      .sort((a, b) => b.finishedAt - a.finishedAt);
   }, [sessions, query, area, range, accuracy, statusFilter]);
 
   const totalActual = rows.reduce((s, r) => s + r.actualMin, 0);
@@ -62,13 +64,19 @@ export function History() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
             <option value="All">All statuses</option>
             <option value="Completed">Completed</option>
             <option value="Paused">Paused</option>
             <option value="Skipped">Skipped</option>
           </Select>
-          <Select value={area} onChange={(e) => setArea(e.target.value)} className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+          <Select
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
             <option value="All">All areas</option>
             {areas.map((a) => (
               <option key={a.id} value={a.name}>
@@ -76,7 +84,10 @@ export function History() {
               </option>
             ))}
           </Select>
-          <Select value={range} onChange={(e) => setRange(e.target.value)} className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
+          <Select
+            value={range}
+            onChange={(e) => setRange(e.target.value)}
+            className="flex-1 sm:flex-initial sm:w-[130px] bg-surface shadow-card ring-0">
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
             <option value="90">Last 90 days</option>
@@ -105,10 +116,10 @@ export function History() {
         </div>
       </div>
 
-      {rows.length === 0 ?
-      <EmptyState title="No sessions match." body="Adjust the filters, or start working on something." /> :
-
-      <Card className="overflow-hidden">
+      {rows.length === 0 ? (
+        <EmptyState title="No sessions match." body="Adjust the filters, or start working on something." />
+      ) : (
+        <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead>
@@ -124,24 +135,32 @@ export function History() {
                   <Th className="text-right">Started</Th>
                   <Th className="text-right">Finished</Th>
                   <Th className="text-right">Diff</Th>
-                  <Th className="pr-5">Notes</Th>
+                  <Th className="pr-4">Notes</Th>
+                  <Th className="pr-5 text-right">Actions</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((s) => {
-                const diff = s.actualMin - s.estimateMin;
-                const status = s.status || 'Completed';
-                const statusBadgeStyle = 
-                  status === 'Completed' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' :
-                  status === 'Paused' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' :
-                  status === 'Skipped' ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20' :
-                  'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20';
+                  const diff = s.actualMin - s.estimateMin;
+                  const status = s.status || 'Completed';
+                  const statusBadgeStyle =
+                    status === 'Completed'
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                      : status === 'Paused'
+                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                      : status === 'Skipped'
+                      ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20'
+                      : 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20';
 
-                return (
-                  <tr key={s.id} className="transition-colors hover:bg-black/[0.015]">
+                  return (
+                    <tr key={s.id} className="transition-colors hover:bg-black/[0.015]">
                       <td className="whitespace-nowrap py-3 pl-5 pr-4 text-ink-muted">{fmtDate(s.date)}</td>
                       <td className="whitespace-nowrap py-3 pr-4">
-                        <span className={cn('inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium', statusBadgeStyle)}>
+                        <span
+                          className={cn(
+                            'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium',
+                            statusBadgeStyle
+                          )}>
                           {status}
                         </span>
                       </td>
@@ -152,7 +171,7 @@ export function History() {
                       <td className="tabular whitespace-nowrap py-3 pr-4 text-right text-ink-muted">
                         {fmtDuration(s.estimateMin)}
                       </td>
-                      <td className="tabular whitespace-nowrap py-3 pr-4 text-right text-ink">
+                      <td className="tabular whitespace-nowrap py-3 pr-4 text-right text-ink font-medium">
                         {fmtDuration(s.actualMin)}
                       </td>
                       <td className="tabular whitespace-nowrap py-3 pr-4 text-right text-ink-muted">
@@ -162,26 +181,209 @@ export function History() {
                         {fmtTimeOfDay(s.finishedAt)}
                       </td>
                       <td
-                      className={cn(
-                        'tabular whitespace-nowrap py-3 pr-4 text-right',
-                        diff > 0 ? 'text-signal-critical' : diff < 0 ? 'text-signal-done' : 'text-ink-muted'
-                      )}>
-                      
+                        className={cn(
+                          'tabular whitespace-nowrap py-3 pr-4 text-right',
+                          diff > 0 ? 'text-signal-critical' : diff < 0 ? 'text-signal-done' : 'text-ink-muted'
+                        )}>
                         {diff === 0 ? 'exact' : fmtDurationSigned(diff)}
                       </td>
-                      <td className="max-w-[220px] truncate py-3 pr-5 text-ink-muted">{s.notes || '—'}</td>
-                    </tr>);
-
-              })}
+                      <td className="max-w-[220px] truncate py-3 pr-4 text-ink-muted">{s.notes || '—'}</td>
+                      <td className="whitespace-nowrap py-3 pr-5 text-right">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setEditingSession(s)}
+                          className="h-7 px-2.5 text-[11px] gap-1 hover:border-violet-500/40 hover:text-violet-300">
+                          <ClockIcon size={12} /> Edit Time
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </Card>
-      }
-    </div>);
+      )}
 
+      {editingSession && (
+        <EditSessionModal session={editingSession} onClose={() => setEditingSession(null)} />
+      )}
+    </div>
+  );
 }
 
-function Th({ children, className }: {children: React.ReactNode;className?: string;}) {
+function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return <th className={cn('whitespace-nowrap py-2.5 pr-4 font-medium', className)}>{children}</th>;
+}
+
+interface EditSessionModalProps {
+  session: Session;
+  onClose: () => void;
+}
+
+function EditSessionModal({ session, onClose }: EditSessionModalProps) {
+  const { dispatch } = useStore();
+  const [startTime, setStartTime] = useState(() =>
+    session.startedAt ? toInputClock(minutesFromEpoch(session.startedAt)) : '09:00'
+  );
+  const [endTime, setEndTime] = useState(() =>
+    session.finishedAt ? toInputClock(minutesFromEpoch(session.finishedAt)) : '10:00'
+  );
+  const [notes, setNotes] = useState(session.notes || '');
+
+  const { newStartedAt, newFinishedAt, recalculatedActualMin, error } = useMemo(() => {
+    if (!startTime || !endTime) {
+      return {
+        newStartedAt: 0,
+        newFinishedAt: 0,
+        recalculatedActualMin: 0,
+        error: 'Please specify both start and end times.'
+      };
+    }
+
+    const [sh, sm] = startTime.split(':').map((n) => parseInt(n, 10));
+    const [eh, em] = endTime.split(':').map((n) => parseInt(n, 10));
+
+    if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) {
+      return { newStartedAt: 0, newFinishedAt: 0, recalculatedActualMin: 0, error: 'Invalid time format.' };
+    }
+
+    const baseDate = session.startedAt ? new Date(session.startedAt) : new Date();
+    const startObj = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), sh, sm, 0, 0);
+    const endObj = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), eh, em, 0, 0);
+
+    const startMs = startObj.getTime();
+    const endMs = endObj.getTime();
+
+    if (endMs <= startMs) {
+      return {
+        newStartedAt: startMs,
+        newFinishedAt: endMs,
+        recalculatedActualMin: 0,
+        error: 'End time must be after start time.'
+      };
+    }
+
+    const durationMin = Math.max(1, Math.round((endMs - startMs) / 60000));
+    return {
+      newStartedAt: startMs,
+      newFinishedAt: endMs,
+      recalculatedActualMin: durationMin,
+      error: null
+    };
+  }, [startTime, endTime, session.startedAt]);
+
+  const handleSave = () => {
+    if (error || !newStartedAt || !newFinishedAt) return;
+    dispatch({
+      type: 'UPDATE_SESSION',
+      id: session.id,
+      patch: {
+        startedAt: newStartedAt,
+        finishedAt: newFinishedAt,
+        actualMin: recalculatedActualMin,
+        notes: notes.trim()
+      }
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-4 backdrop-blur-md"
+      onMouseDown={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit Task Time">
+      <div
+        className="w-full max-w-[460px] flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/95 backdrop-blur-2xl shadow-pop"
+        onMouseDown={(e) => e.stopPropagation()}>
+        <header className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4 shrink-0">
+          <div>
+            <h2 className="text-[15px] font-medium text-slate-100">Edit Session Time</h2>
+            <p className="mt-0.5 text-[12px] text-slate-400 truncate max-w-[320px]">
+              {session.subtaskName} · {fmtDate(session.date)}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[0.08] hover:text-slate-200 transition-colors">
+            <XIcon size={15} />
+          </button>
+        </header>
+
+        <div className="space-y-4 px-6 py-5">
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-[12px] space-y-1 text-ink-muted">
+            <div className="flex justify-between">
+              <span>Task:</span>
+              <span className="font-medium text-ink">{session.subtaskName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Project / Area:</span>
+              <span className="text-ink-soft">
+                {session.projectName} ({session.areaName})
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Estimated:</span>
+              <span className="text-ink-soft">{fmtDuration(session.estimateMin)}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5">
+            <Field label="START TIME">
+              <input
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className={cn(inputClass, '[color-scheme:dark] cursor-pointer')}
+              />
+            </Field>
+
+            <Field label="END TIME">
+              <input
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className={cn(inputClass, '[color-scheme:dark] cursor-pointer')}
+              />
+            </Field>
+          </div>
+
+          {error ? (
+            <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3.5 py-2.5 text-[12px] text-rose-300">
+              <AlertCircleIcon size={14} className="shrink-0 text-rose-400" />
+              <span>{error}</span>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2.5 text-[12px] text-emerald-300">
+              <span className="flex items-center gap-1.5 font-medium">
+                <ClockIcon size={14} /> Recalculated Duration:
+              </span>
+              <span className="font-bold">{fmtDuration(recalculatedActualMin)}</span>
+            </div>
+          )}
+
+          <Field label="NOTES (OPTIONAL)">
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Session notes…"
+              className={inputClass}
+            />
+          </Field>
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-white/[0.08] px-6 py-4 bg-black/20 shrink-0">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={handleSave} disabled={!!error}>
+            Save Changes
+          </Button>
+        </footer>
+      </div>
+    </div>
+  );
 }
