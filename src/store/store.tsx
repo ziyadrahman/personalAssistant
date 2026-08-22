@@ -46,6 +46,9 @@ type Action =
 { type: 'CHECK_DATE_ROLLOVER' } |
 { type: 'FORCE_ROLLOVER_TOMORROW' } |
 { type: 'UPDATE_SUBTASK'; id: string; patch: Partial<Subtask> } |
+{ type: 'UPDATE_AREA'; id: string; patch: Partial<Area> } |
+{ type: 'UPDATE_PROJECT'; id: string; patch: Partial<Project> } |
+{ type: 'UPDATE_MAIN_TASK'; id: string; patch: Partial<MainTask> } |
 { type: 'ADD_AREA'; area: Area } |
 { type: 'ADD_SUBTASK'; subtask: Subtask } |
 { type: 'ADD_PROJECT'; project: Project; mainTask: MainTask } |
@@ -393,6 +396,21 @@ function reducer(state: State, action: Action): State {
         ...state,
         subtasks: state.subtasks.map((s) => (s.id === action.id ? { ...s, ...action.patch } : s))
       };
+    case 'UPDATE_AREA':
+      return {
+        ...state,
+        areas: state.areas.map((a) => (a.id === action.id ? { ...a, ...action.patch } : a))
+      };
+    case 'UPDATE_PROJECT':
+      return {
+        ...state,
+        projects: state.projects.map((p) => (p.id === action.id ? { ...p, ...action.patch } : p))
+      };
+    case 'UPDATE_MAIN_TASK':
+      return {
+        ...state,
+        mainTasks: state.mainTasks.map((m) => (m.id === action.id ? { ...m, ...action.patch } : m))
+      };
     case 'ADD_AREA':
       return { ...state, areas: [...state.areas, action.area] };
     case 'ADD_SUBTASK':
@@ -613,6 +631,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             await api.subtasks.update(action.id, action.patch);
             break;
           }
+          case 'UPDATE_AREA': {
+            await api.areas.update(action.id, action.patch).catch((e) => console.warn('Failed to update area:', e));
+            break;
+          }
+          case 'UPDATE_PROJECT': {
+            await api.projects.update(action.id, action.patch).catch((e) => console.warn('Failed to update project:', e));
+            break;
+          }
+          case 'UPDATE_MAIN_TASK': {
+            await api.mainTasks.update(action.id, action.patch).catch((e) => console.warn('Failed to update main task:', e));
+            break;
+          }
           case 'TOGGLE_PLAN': {
             const target = state.subtasks.find((s) => s.id === action.id);
             if (target) {
@@ -742,7 +772,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               const banked = elapsedOf(state.timer, now);
               const task = state.subtasks.find((s) => s.id === state.timer.subtaskId);
               const meta = task ? describe(state, task) : null;
-              await api.timer.recordEvent({
+              const res = await api.timer.recordEvent({
                 subtaskId: state.timer.subtaskId,
                 eventType: 'PAUSE',
                 accumulatedMs: banked,
@@ -754,7 +784,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   mainTaskName: meta.mainTask,
                   status: 'Paused'
                 } : undefined
-              }).catch((e) => console.warn('Failed to record PAUSE timer event:', e));
+              }).catch((e) => {
+                console.warn('Failed to record PAUSE timer event:', e);
+                return null;
+              });
+
+              if (res?.session?.id) {
+                rawDispatch({
+                  type: 'UPDATE_SESSION',
+                  id: `sess-${now}`,
+                  patch: { id: res.session.id }
+                });
+              }
             }
             break;
           }
@@ -778,7 +819,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               const banked = elapsedOf(state.timer, now);
               const task = state.subtasks.find((s) => s.id === id);
               const meta = task ? describe(state, task) : null;
-              await api.timer.recordEvent({
+              const res = await api.timer.recordEvent({
                 subtaskId: id,
                 eventType: 'SKIP',
                 accumulatedMs: banked,
@@ -790,7 +831,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   mainTaskName: meta.mainTask,
                   status: 'Skipped'
                 } : undefined
-              }).catch((e) => console.warn('Failed to record SKIP timer event:', e));
+              }).catch((e) => {
+                console.warn('Failed to record SKIP timer event:', e);
+                return null;
+              });
+
+              if (res?.session?.id) {
+                rawDispatch({
+                  type: 'UPDATE_SESSION',
+                  id: `sess-${now}`,
+                  patch: { id: res.session.id }
+                });
+              }
 
               const subtasks = state.subtasks.map((s) =>
                 s.id === id ? { ...s, status: 'Paused' as const, workedMs: banked } : s
@@ -817,7 +869,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 const totalMs = elapsedOf(state.timer, now);
                 const meta = describe(state, task);
 
-                await api.timer.recordEvent({
+                const res = await api.timer.recordEvent({
                   subtaskId: id,
                   eventType: 'FINISH',
                   accumulatedMs: totalMs,
@@ -830,7 +882,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     mainTaskName: meta.mainTask,
                     status: 'Completed'
                   }
-                }).catch((e) => console.warn('Failed to record FINISH timer event:', e));
+                }).catch((e) => {
+                  console.warn('Failed to record FINISH timer event:', e);
+                  return null;
+                });
+
+                if (res?.session?.id) {
+                  rawDispatch({
+                    type: 'UPDATE_SESSION',
+                    id: `sess-${now}`,
+                    patch: { id: res.session.id }
+                  });
+                }
 
                 const subtasks = state.subtasks.map((s) =>
                   s.id === id ? { ...s, status: 'Completed' as const, workedMs: totalMs } : s
@@ -869,11 +932,55 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             break;
           }
           case 'UPDATE_SESSION': {
-            await api.workSessions.update(action.id, action.patch).catch((e) => console.warn('Failed to update work session:', e));
+            const targetSession = state.sessions.find((s) => s.id === action.id);
+            const merged = { ...(targetSession || {}), ...action.patch };
+            const isMongoId = /^[0-9a-fA-F]{24}$/.test(action.id);
+
+            let updatedInDb = false;
+            if (isMongoId) {
+              try {
+                await api.workSessions.update(action.id, action.patch);
+                updatedInDb = true;
+              } catch (e) {
+                console.warn('Update session failed, attempting creation fallback:', e);
+              }
+            }
+
+            if (!updatedInDb && targetSession) {
+              try {
+                const created = await api.workSessions.create({
+                  subtaskId: targetSession.subtaskId || undefined,
+                  date: merged.date || isoDate(new Date(merged.startedAt || Date.now())),
+                  areaName: targetSession.areaName || '',
+                  projectName: targetSession.projectName || '',
+                  mainTaskName: targetSession.mainTaskName || '',
+                  subtaskName: targetSession.subtaskName || 'Work Session',
+                  estimateMin: targetSession.estimateMin || 0,
+                  actualMin: merged.actualMin || 1,
+                  startedAt: new Date(merged.startedAt || Date.now()).toISOString(),
+                  finishedAt: new Date(merged.finishedAt || Date.now()).toISOString(),
+                  status: targetSession.status || 'Completed',
+                  notes: merged.notes || ''
+                });
+
+                if (created?.id) {
+                  rawDispatch({
+                    type: 'UPDATE_SESSION',
+                    id: action.id,
+                    patch: { id: created.id }
+                  });
+                }
+              } catch (createErr) {
+                console.error('Failed to save session to DB:', createErr);
+              }
+            }
             break;
           }
           case 'DELETE_SESSION': {
-            await api.workSessions.delete(action.id).catch((e) => console.warn('Failed to delete work session:', e));
+            const isMongoId = /^[0-9a-fA-F]{24}$/.test(action.id);
+            if (isMongoId) {
+              await api.workSessions.delete(action.id).catch((e) => console.warn('Failed to delete work session:', e));
+            }
             break;
           }
           default:

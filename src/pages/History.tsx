@@ -360,10 +360,12 @@ function EditSessionModal({ session, onClose }: EditSessionModalProps) {
 
   const handleSave = () => {
     if (error || !newStartedAt || !newFinishedAt) return;
+    const newDateIso = isoDate(new Date(newStartedAt));
     dispatch({
       type: 'UPDATE_SESSION',
       id: session.id,
       patch: {
+        date: newDateIso,
         startedAt: newStartedAt,
         finishedAt: newFinishedAt,
         actualMin: recalculatedActualMin,

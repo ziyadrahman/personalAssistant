@@ -7,10 +7,13 @@ import {
   FolderPlusIcon,
   LayersIcon,
   ListIcon,
+  PencilIcon,
   PlusIcon,
   SearchIcon,
-  SunIcon } from
-'lucide-react';
+  SunIcon,
+  XIcon,
+  CheckIcon
+} from 'lucide-react';
 import { useStore } from '../store/store';
 import { Priority, Status, Subtask } from '../types';
 import {
@@ -24,10 +27,11 @@ import {
   PageHeader,
   PriorityTag,
   Select,
-  StatusTag } from
-'../components/ui';
+  StatusTag
+} from '../components/ui';
 import { NewAreaDialog, NewProjectDialog, NewTaskDialog, QuickCapture } from '../components/TaskDialogs';
 import { TaskDrawer } from '../components/TaskDrawer';
+import { CompactTaskEdit } from '../components/CompactTaskEdit';
 import { fmtDate, fmtDuration } from '../lib/time';
 import { INBOX_MAIN_TASK_ID } from '../data/seed';
 
@@ -42,10 +46,31 @@ export function BrainDump() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [capture, setCapture] = useState('');
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [quickEditTaskId, setQuickEditTaskId] = useState<string | null>(null);
+
   const [newArea, setNewArea] = useState(false);
   const [newTask, setNewTask] = useState(false);
   const [newProject, setNewProject] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  // Inline Hierarchy Creation & Edit States
+  const [editingAreaId, setEditingAreaId] = useState<string | null>(null);
+  const [editAreaName, setEditAreaName] = useState('');
+
+  const [creatingProjectAreaId, setCreatingProjectAreaId] = useState<string | null>(null);
+  const [newProjectTitle, setNewProjectTitle] = useState('');
+
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [editProjectName, setEditProjectName] = useState('');
+
+  const [creatingMainTaskProjectId, setCreatingMainTaskProjectId] = useState<string | null>(null);
+  const [newMainTaskTitle, setNewMainTaskTitle] = useState('');
+
+  const [editingMainTaskId, setEditingMainTaskId] = useState<string | null>(null);
+  const [editMainTaskName, setEditMainTaskName] = useState('');
+
+  const [creatingSubtaskMainId, setCreatingSubtaskMainId] = useState<string | null>(null);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,36 +80,34 @@ export function BrainDump() {
       if (priorityFilter !== 'All' && t.priority !== priorityFilter) return false;
       if (statusFilter !== 'All' && t.status !== statusFilter) return false;
       if (!q) return true;
-      return `${t.title} ${t.description} ${t.nextAction} ${t.tags.join(' ')} ${meta.project} ${meta.mainTask}`.
-      toLowerCase().
-      includes(q);
+      return `${t.title} ${t.description} ${t.nextAction} ${t.tags.join(' ')} ${meta.project} ${meta.mainTask}`
+        .toLowerCase()
+        .includes(q);
     });
   }, [subtasks, query, areaFilter, priorityFilter, statusFilter, describe]);
 
   const grouped = useMemo(() => {
-    return areas.
-    map((area) => ({
-      area,
-      projects: projects.
-      filter((p) => p.areaId === area.id).
-      map((project) => ({
-        project,
-        mains: mainTasks.
-        filter((m) => m.projectId === project.id).
-        map((main) => ({
-          main,
-          tasks: filtered.
-          filter((t) => t.mainTaskId === main.id).
-          sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
-        })).
-        filter((m) => m.tasks.length > 0)
-      })).
-      filter((p) => p.mains.length > 0)
-    })).
-    filter((a) => a.projects.length > 0);
+    return areas
+      .map((area) => ({
+        area,
+        projects: projects
+          .filter((p) => p.areaId === area.id)
+          .map((project) => ({
+            project,
+            mains: mainTasks
+              .filter((m) => m.projectId === project.id)
+              .map((main) => ({
+                main,
+                tasks: filtered
+                  .filter((t) => t.mainTaskId === main.id)
+                  .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
+              }))
+          }))
+      }));
   }, [areas, projects, mainTasks, filtered, priorityRank]);
 
   const openTask = openTaskId ? subtasks.find((t) => t.id === openTaskId) ?? null : null;
+  const quickEditTask = quickEditTaskId ? subtasks.find((t) => t.id === quickEditTaskId) ?? null : null;
 
   const quickCapture = () => {
     if (!capture.trim()) return;
@@ -112,8 +135,78 @@ export function BrainDump() {
     setCapture('');
   };
 
-  const filtersActive =
-  query || areaFilter !== 'All' || priorityFilter !== 'All' || statusFilter !== 'All';
+  const handleSaveAreaRename = (areaId: string) => {
+    if (editAreaName.trim()) {
+      dispatch({ type: 'UPDATE_AREA', id: areaId, patch: { name: editAreaName.trim() } });
+    }
+    setEditingAreaId(null);
+  };
+
+  const handleCreateProjectInline = (areaId: string) => {
+    if (!newProjectTitle.trim()) return;
+    const projId = `p-${Date.now()}`;
+    const mainId = `m-${Date.now()}`;
+    dispatch({
+      type: 'ADD_PROJECT',
+      project: { id: projId, areaId, name: newProjectTitle.trim() },
+      mainTask: { id: mainId, projectId: projId, name: 'General' }
+    });
+    setNewProjectTitle('');
+    setCreatingProjectAreaId(null);
+  };
+
+  const handleSaveProjectRename = (projectId: string) => {
+    if (editProjectName.trim()) {
+      dispatch({ type: 'UPDATE_PROJECT', id: projectId, patch: { name: editProjectName.trim() } });
+    }
+    setEditingProjectId(null);
+  };
+
+  const handleCreateMainTaskInline = (projectId: string) => {
+    if (!newMainTaskTitle.trim()) return;
+    const mainId = `m-${Date.now()}`;
+    dispatch({
+      type: 'ADD_MAIN_TASK',
+      mainTask: { id: mainId, projectId, name: newMainTaskTitle.trim() }
+    });
+    setNewMainTaskTitle('');
+    setCreatingMainTaskProjectId(null);
+  };
+
+  const handleSaveMainTaskRename = (mainTaskId: string) => {
+    if (editMainTaskName.trim()) {
+      dispatch({ type: 'UPDATE_MAIN_TASK', id: mainTaskId, patch: { name: editMainTaskName.trim() } });
+    }
+    setEditingMainTaskId(null);
+  };
+
+  const handleCreateSubtaskInline = (mainTaskId: string) => {
+    if (!newSubtaskTitle.trim()) return;
+    dispatch({
+      type: 'ADD_SUBTASK',
+      subtask: {
+        id: `s-${Date.now()}`,
+        mainTaskId,
+        title: newSubtaskTitle.trim(),
+        description: '',
+        estimateMin: 30,
+        priority: 'Medium',
+        status: 'Not Started',
+        tags: [],
+        deadline: null,
+        energy: 'Medium',
+        context: 'Deep Work',
+        nextAction: '',
+        checklist: [],
+        plannedToday: false,
+        order: subtasks.length + 1,
+        workedMs: 0
+      }
+    });
+    setNewSubtaskTitle('');
+  };
+
+  const filtersActive = query || areaFilter !== 'All' || priorityFilter !== 'All' || statusFilter !== 'All';
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 py-5 md:px-10 md:py-9">
@@ -200,7 +293,7 @@ export function BrainDump() {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && !filtersActive ? (
         <EmptyState
           title="Nothing here."
           body="Adjust the filters, or capture the next thing on your mind above."
@@ -209,43 +302,283 @@ export function BrainDump() {
         <div className="space-y-4 overflow-x-auto pb-2">
           {grouped.map(({ area, projects: areaProjects }) => (
             <Card key={area.id} className="overflow-hidden min-w-[680px] sm:min-w-0">
-              <button
-                onClick={() => setCollapsed((c) => ({ ...c, [area.id]: !c[area.id] }))}
-                className="flex w-full items-center gap-2.5 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.02]">
-                <ChevronDownIcon
-                  size={14}
-                  className={cn('text-slate-400 transition-transform', collapsed[area.id] && '-rotate-90')}
-                />
-                <AreaDot color={area.color} />
-                <span className="text-[13px] font-medium text-slate-100">{area.name}</span>
-                <span className="text-[12px] text-slate-400">
-                  {areaProjects.reduce(
-                    (sum, p) => sum + p.mains.reduce((s, m) => s + m.tasks.length, 0),
-                    0
-                  )}{' '}
-                  tasks
-                </span>
-              </button>
-              {!collapsed[area.id] &&
-                areaProjects.map(({ project, mains }) => (
-                  <div key={project.id} className="border-t border-white/[0.08]">
-                    <div className="flex items-baseline gap-2 bg-black/40 border-b border-white/[0.06] px-5 py-2">
-                      <span className="text-[12px] font-medium text-slate-300">{project.name}</span>
+              {/* AREA HEADER ROW */}
+              <div className="group flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-white/[0.02]">
+                <div className="flex flex-1 items-center gap-2.5">
+                  <button
+                    onClick={() => setCollapsed((c) => ({ ...c, [area.id]: !c[area.id] }))}
+                    className="flex items-center gap-2 text-left">
+                    <ChevronDownIcon
+                      size={14}
+                      className={cn('text-slate-400 transition-transform', collapsed[area.id] && '-rotate-90')}
+                    />
+                    <AreaDot color={area.color} />
+                  </button>
+
+                  {editingAreaId === area.id ? (
+                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        autoFocus
+                        value={editAreaName}
+                        onChange={(e) => setEditAreaName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSaveAreaRename(area.id);
+                          if (e.key === 'Escape') setEditingAreaId(null);
+                        }}
+                        className={cn(inputClass, 'h-7 py-0 px-2 text-[13px] font-medium w-48 bg-surface')}
+                      />
+                      <button
+                        onClick={() => handleSaveAreaRename(area.id)}
+                        className="text-violet-400 hover:text-violet-300 p-1">
+                        <CheckIcon size={14} />
+                      </button>
+                      <button onClick={() => setEditingAreaId(null)} className="text-slate-400 hover:text-slate-200 p-1">
+                        <XIcon size={14} />
+                      </button>
                     </div>
-                    {mains.map(({ main, tasks }) => (
-                      <div key={main.id}>
-                        <div className="px-5 pb-1 pt-3 text-[11px] uppercase tracking-[0.06em] text-violet-400/80">
-                          {main.name}
+                  ) : (
+                    <button
+                      onClick={() => setCollapsed((c) => ({ ...c, [area.id]: !c[area.id] }))}
+                      className="flex items-center gap-2">
+                      <span className="text-[13px] font-medium text-slate-100">{area.name}</span>
+                      <span className="text-[12px] text-slate-400">
+                        {areaProjects.reduce(
+                          (sum, p) => sum + p.mains.reduce((s, m) => s + m.tasks.length, 0),
+                          0
+                        )}{' '}
+                        tasks
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {/* AREA CONTEXTUAL ACTIONS */}
+                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => {
+                      setEditingAreaId(area.id);
+                      setEditAreaName(area.name);
+                    }}
+                    className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-slate-300 hover:bg-white/[0.08] hover:text-white transition-colors"
+                    title="Edit Area">
+                    <PencilIcon size={11} /> Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCreatingProjectAreaId(area.id);
+                      setNewProjectTitle('');
+                      if (collapsed[area.id]) setCollapsed((c) => ({ ...c, [area.id]: false }));
+                    }}
+                    className="flex items-center gap-1 rounded-lg border border-violet-500/30 bg-violet-500/10 px-2 py-1 text-[11px] font-medium text-violet-300 hover:bg-violet-500/20 transition-colors"
+                    title="Add Project to Area">
+                    <PlusIcon size={11} /> Project
+                  </button>
+                </div>
+              </div>
+
+              {!collapsed[area.id] && (
+                <>
+                  {/* INLINE NEW PROJECT FORM */}
+                  {creatingProjectAreaId === area.id && (
+                    <div className="flex items-center gap-2 border-t border-white/[0.08] bg-violet-500/5 px-5 py-2.5">
+                      <span className="text-[11px] font-semibold uppercase text-violet-400">New Project:</span>
+                      <input
+                        autoFocus
+                        value={newProjectTitle}
+                        onChange={(e) => setNewProjectTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleCreateProjectInline(area.id);
+                          if (e.key === 'Escape') setCreatingProjectAreaId(null);
+                        }}
+                        placeholder="Project name and press Enter..."
+                        className={cn(inputClass, 'h-8 text-[12px] flex-1 bg-surface')}
+                      />
+                      <Button variant="primary" onClick={() => handleCreateProjectInline(area.id)} className="h-8 py-0 px-3 text-[12px]">
+                        Save
+                      </Button>
+                      <Button onClick={() => setCreatingProjectAreaId(null)} className="h-8 py-0 px-2 text-[12px]">
+                        Cancel
+                      </Button>
+                    </div>
+                  )}
+
+                  {areaProjects.map(({ project, mains }) => (
+                    <div key={project.id} className="border-t border-white/[0.08]">
+                      {/* PROJECT HEADER ROW */}
+                      <div className="group flex items-center justify-between bg-black/40 border-b border-white/[0.06] px-5 py-2">
+                        {editingProjectId === project.id ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              autoFocus
+                              value={editProjectName}
+                              onChange={(e) => setEditProjectName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveProjectRename(project.id);
+                                if (e.key === 'Escape') setEditingProjectId(null);
+                              }}
+                              className={cn(inputClass, 'h-7 py-0 px-2 text-[12px] font-medium w-44 bg-surface')}
+                            />
+                            <button onClick={() => handleSaveProjectRename(project.id)} className="text-violet-400 p-1">
+                              <CheckIcon size={13} />
+                            </button>
+                            <button onClick={() => setEditingProjectId(null)} className="text-slate-400 p-1">
+                              <XIcon size={13} />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[12px] font-medium text-slate-300">{project.name}</span>
+                        )}
+
+                        {/* PROJECT CONTEXTUAL ACTIONS */}
+                        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                          <button
+                            onClick={() => {
+                              setEditingProjectId(project.id);
+                              setEditProjectName(project.name);
+                            }}
+                            className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200 transition-colors"
+                            title="Edit Project Name">
+                            <PencilIcon size={11} /> Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              setCreatingMainTaskProjectId(project.id);
+                              setNewMainTaskTitle('');
+                            }}
+                            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-violet-300 hover:bg-white/[0.06] transition-colors"
+                            title="Add Main Task">
+                            <PlusIcon size={11} /> Main Task
+                          </button>
                         </div>
-                        <ul className="px-2 pb-2">
-                          {tasks.map((t) => (
-                            <TableRow key={t.id} task={t} onOpen={() => setOpenTaskId(t.id)} />
-                          ))}
-                        </ul>
                       </div>
-                    ))}
-                  </div>
-                ))}
+
+                      {/* INLINE NEW MAIN TASK FORM */}
+                      {creatingMainTaskProjectId === project.id && (
+                        <div className="flex items-center gap-2 border-b border-white/[0.06] bg-indigo-500/5 px-5 py-2">
+                          <span className="text-[11px] font-semibold uppercase text-indigo-300">New Main Task:</span>
+                          <input
+                            autoFocus
+                            value={newMainTaskTitle}
+                            onChange={(e) => setNewMainTaskTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleCreateMainTaskInline(project.id);
+                              if (e.key === 'Escape') setCreatingMainTaskProjectId(null);
+                            }}
+                            placeholder="Main task name and press Enter..."
+                            className={cn(inputClass, 'h-7 text-[12px] flex-1 bg-surface')}
+                          />
+                          <Button variant="primary" onClick={() => handleCreateMainTaskInline(project.id)} className="h-7 py-0 px-2.5 text-[11px]">
+                            Save
+                          </Button>
+                          <Button onClick={() => setCreatingMainTaskProjectId(null)} className="h-7 py-0 px-2 text-[11px]">
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+
+                      {mains.map(({ main, tasks }) => (
+                        <div key={main.id}>
+                          {/* MAIN TASK HEADER ROW */}
+                          <div className="group flex items-center justify-between px-5 pb-1 pt-3">
+                            {editingMainTaskId === main.id ? (
+                              <div className="flex items-center gap-2">
+                                <input
+                                  autoFocus
+                                  value={editMainTaskName}
+                                  onChange={(e) => setEditMainTaskName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleSaveMainTaskRename(main.id);
+                                    if (e.key === 'Escape') setEditingMainTaskId(null);
+                                  }}
+                                  className={cn(inputClass, 'h-6 py-0 px-2 text-[11px] font-medium w-40 bg-surface')}
+                                />
+                                <button onClick={() => handleSaveMainTaskRename(main.id)} className="text-violet-400 p-0.5">
+                                  <CheckIcon size={12} />
+                                </button>
+                                <button onClick={() => setEditingMainTaskId(null)} className="text-slate-400 p-0.5">
+                                  <XIcon size={12} />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-violet-400/80">
+                                {main.name}
+                              </span>
+                            )}
+
+                            {/* MAIN TASK CONTEXTUAL ACTIONS */}
+                            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                              <button
+                                onClick={() => {
+                                  setEditingMainTaskId(main.id);
+                                  setEditMainTaskName(main.name);
+                                }}
+                                className="flex items-center gap-1 text-[10px] text-slate-400 hover:text-slate-200 transition-colors">
+                                <PencilIcon size={10} /> Edit
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setCreatingSubtaskMainId(main.id);
+                                  setNewSubtaskTitle('');
+                                }}
+                                className="flex items-center gap-1 rounded bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-300 hover:bg-violet-500/20 transition-colors">
+                                <PlusIcon size={10} /> Add Sub-task
+                              </button>
+                            </div>
+                          </div>
+
+                          <ul className="px-2 pb-2 space-y-1">
+                            {tasks.map((t) => (
+                              <TableRow
+                                key={t.id}
+                                task={t}
+                                onOpen={() => setOpenTaskId(t.id)}
+                                onQuickEdit={() => setQuickEditTaskId(t.id)}
+                              />
+                            ))}
+
+                            {/* INLINE SUB-TASK CREATION ROW */}
+                            {creatingSubtaskMainId === main.id && (
+                              <li className="px-1 py-1">
+                                <div className="flex items-center gap-2 rounded-xl border border-violet-500/40 bg-violet-500/10 p-2 shadow-card">
+                                  <PlusIcon size={14} className="text-violet-400 shrink-0" />
+                                  <input
+                                    autoFocus
+                                    value={newSubtaskTitle}
+                                    onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleCreateSubtaskInline(main.id);
+                                      }
+                                      if (e.key === 'Escape') {
+                                        setCreatingSubtaskMainId(null);
+                                      }
+                                    }}
+                                    placeholder="Type sub-task title and press Enter to save..."
+                                    className="flex-1 bg-transparent text-[13px] text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                                  />
+                                  <Button
+                                    variant="primary"
+                                    onClick={() => handleCreateSubtaskInline(main.id)}
+                                    disabled={!newSubtaskTitle.trim()}
+                                    className="h-7 py-0 px-3 text-[11px] bg-gradient-to-r from-violet-600 to-indigo-600">
+                                    Add
+                                  </Button>
+                                  <Button
+                                    onClick={() => setCreatingSubtaskMainId(null)}
+                                    className="h-7 py-0 px-2 text-[11px] bg-white/[0.05]">
+                                    Done
+                                  </Button>
+                                </div>
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </>
+              )}
             </Card>
           ))}
         </div>
@@ -268,22 +601,32 @@ export function BrainDump() {
                     return (
                       <li key={t.id}>
                         <div className="group rounded-xl border border-white/[0.08] bg-surface/80 backdrop-blur-md p-3 shadow-card transition-all duration-150 hover:border-white/[0.14]">
-                          <button onClick={() => setOpenTaskId(t.id)} className="w-full text-left">
-                            <p className="text-[13px] leading-snug text-slate-100">{t.title}</p>
-                            <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] text-slate-400">
-                              <AreaDot color={meta.areaColor} />
-                              {meta.project}
-                            </p>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                              <PriorityTag priority={t.priority} />
-                              <Chip>{fmtDuration(t.estimateMin)}</Chip>
-                              {t.plannedToday && (
-                                <Chip className="bg-violet-500/20 text-violet-300 border border-violet-500/30">
-                                  Today
-                                </Chip>
-                              )}
-                            </div>
-                          </button>
+                          <div className="flex items-start justify-between gap-2">
+                            <button onClick={() => setOpenTaskId(t.id)} className="w-full text-left">
+                              <p className="text-[13px] leading-snug text-slate-100">{t.title}</p>
+                              <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] text-slate-400">
+                                <AreaDot color={meta.areaColor} />
+                                {meta.project}
+                              </p>
+                            </button>
+                            <button
+                              onClick={() => setQuickEditTaskId(t.id)}
+                              className="text-slate-400 opacity-0 transition-opacity hover:text-slate-200 group-hover:opacity-100 p-0.5"
+                              title="Quick Edit">
+                              <PencilIcon size={12} />
+                            </button>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <PriorityTag priority={t.priority} />
+                            <Chip>{fmtDuration(t.estimateMin)}</Chip>
+                            {t.plannedToday && (
+                              <Chip className="bg-violet-500/20 text-violet-300 border border-violet-500/30">
+                                Today
+                              </Chip>
+                            )}
+                          </div>
+
                           <div className="mt-2 flex items-center justify-between opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                             <button
                               disabled={idx === 0}
@@ -334,6 +677,17 @@ export function BrainDump() {
       )}
 
       {openTask && <TaskDrawer task={openTask} onClose={() => setOpenTaskId(null)} />}
+      {quickEditTask && (
+        <CompactTaskEdit
+          task={quickEditTask}
+          onClose={() => setQuickEditTaskId(null)}
+          onOpenFullDrawer={() => {
+            const id = quickEditTask.id;
+            setQuickEditTaskId(null);
+            setOpenTaskId(id);
+          }}
+        />
+      )}
       {newArea && <NewAreaDialog onClose={() => setNewArea(false)} />}
       {newTask && <NewTaskDialog onClose={() => setNewTask(false)} />}
       {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
@@ -341,7 +695,15 @@ export function BrainDump() {
   );
 }
 
-function TableRow({ task, onOpen }: { task: Subtask; onOpen: () => void }) {
+function TableRow({
+  task,
+  onOpen,
+  onQuickEdit
+}: {
+  task: Subtask;
+  onOpen: () => void;
+  onQuickEdit: () => void;
+}) {
   const { dispatch } = useStore();
   return (
     <li>
@@ -362,6 +724,7 @@ function TableRow({ task, onOpen }: { task: Subtask; onOpen: () => void }) {
           )}>
           <SunIcon size={13} />
         </button>
+
         <button onClick={onOpen} className="min-w-0 flex-1 text-left">
           <span
             className={cn(
@@ -374,6 +737,15 @@ function TableRow({ task, onOpen }: { task: Subtask; onOpen: () => void }) {
             <span className="mt-0.5 block truncate text-[11px] text-slate-400">→ {task.nextAction}</span>
           )}
         </button>
+
+        {/* Quick Edit Icon */}
+        <button
+          onClick={onQuickEdit}
+          className="text-slate-400 opacity-0 transition-opacity hover:text-slate-200 group-hover:opacity-100 p-1 shrink-0"
+          title="Quick Edit Task">
+          <PencilIcon size={13} />
+        </button>
+
         <div className="flex shrink-0 items-center gap-1.5">
           {task.tags.slice(0, 2).map((tag) => (
             <Chip key={tag}>{tag}</Chip>

@@ -9,9 +9,8 @@ const workSessionSchema = new mongoose.Schema(
       index: true
     },
     subtaskId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'SubTask',
-      required: [true, 'SubTask reference is required'],
+      type: mongoose.Schema.Types.Mixed,
+      required: false,
       index: true
     },
     date: {
