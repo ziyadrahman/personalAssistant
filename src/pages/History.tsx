@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircleIcon, ClockIcon, SearchIcon, XIcon } from 'lucide-react';
+import { AlertCircleIcon, ClockIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Button, Card, cn, EmptyState, Field, inputClass, PageHeader, Select } from '../components/ui';
 import { fmtDate, fmtDuration, fmtDurationSigned, fmtTimeOfDay, isoDate, minutesFromEpoch, toInputClock } from '../lib/time';
@@ -13,6 +13,7 @@ export function History() {
   const [accuracy, setAccuracy] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [editingSession, setEditingSession] = useState<Session | null>(null);
+  const [deletingSession, setDeletingSession] = useState<Session | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -189,13 +190,24 @@ export function History() {
                       </td>
                       <td className="max-w-[220px] truncate py-3 pr-4 text-ink-muted">{s.notes || '—'}</td>
                       <td className="whitespace-nowrap py-3 pr-5 text-right">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setEditingSession(s)}
-                          className="h-7 px-2.5 text-[11px] gap-1 hover:border-violet-500/40 hover:text-violet-300">
-                          <ClockIcon size={12} /> Edit Time
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setEditingSession(s)}
+                            className="h-7 px-2.5 text-[11px] gap-1 hover:border-violet-500/40 hover:text-violet-300"
+                            title="Edit Session Time">
+                            <ClockIcon size={12} /> Edit Time
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeletingSession(s)}
+                            className="h-7 w-7 p-0 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20"
+                            title="Delete Session">
+                            <Trash2Icon size={13} />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -209,12 +221,84 @@ export function History() {
       {editingSession && (
         <EditSessionModal session={editingSession} onClose={() => setEditingSession(null)} />
       )}
+
+      {deletingSession && (
+        <ConfirmDeleteModal session={deletingSession} onClose={() => setDeletingSession(null)} />
+      )}
     </div>
   );
 }
 
 function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return <th className={cn('whitespace-nowrap py-2.5 pr-4 font-medium', className)}>{children}</th>;
+}
+
+interface ConfirmDeleteModalProps {
+  session: Session;
+  onClose: () => void;
+}
+
+function ConfirmDeleteModal({ session, onClose }: ConfirmDeleteModalProps) {
+  const { dispatch } = useStore();
+
+  const handleDelete = () => {
+    dispatch({ type: 'DELETE_SESSION', id: session.id });
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-4 backdrop-blur-md"
+      onMouseDown={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Confirm Delete Session">
+      <div
+        className="w-full max-w-[420px] flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#121422]/95 backdrop-blur-2xl shadow-pop"
+        onMouseDown={(e) => e.stopPropagation()}>
+        <header className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4 shrink-0">
+          <div>
+            <h2 className="text-[15px] font-semibold text-rose-400 flex items-center gap-2">
+              <AlertCircleIcon size={17} /> Delete Work Session?
+            </h2>
+            <p className="mt-0.5 text-[12px] text-slate-400">This action cannot be undone.</p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[0.08] hover:text-slate-200 transition-colors">
+            <XIcon size={15} />
+          </button>
+        </header>
+
+        <div className="space-y-3 px-6 py-5 text-[13px] text-ink-muted">
+          <p>Are you sure you want to permanently delete this logged session?</p>
+
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-[12px] space-y-1">
+            <div className="flex justify-between">
+              <span>Task:</span>
+              <span className="font-medium text-ink">{session.subtaskName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Date:</span>
+              <span className="text-ink-soft">{fmtDate(session.date)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Logged Time:</span>
+              <span className="font-medium text-ink-soft">{fmtDuration(session.actualMin)}</span>
+            </div>
+          </div>
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-white/[0.08] px-6 py-4 bg-black/20 shrink-0">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="danger" onClick={handleDelete}>
+            Delete Session
+          </Button>
+        </footer>
+      </div>
+    </div>
+  );
 }
 
 interface EditSessionModalProps {

@@ -54,6 +54,7 @@ type Action =
 { type: 'MOVE_ORDER'; id: string; direction: -1 | 1 } |
 { type: 'UPDATE_SETTINGS'; patch: Partial<Settings> } |
 { type: 'UPDATE_SESSION'; id: string; patch: Partial<Session> } |
+{ type: 'DELETE_SESSION'; id: string } |
 { type: 'RESET_DAY' };
 
 const initialState: State = {
@@ -446,6 +447,11 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         sessions: state.sessions.map((s) => (s.id === action.id ? { ...s, ...action.patch } : s))
+      };
+    case 'DELETE_SESSION':
+      return {
+        ...state,
+        sessions: state.sessions.filter((s) => s.id !== action.id)
       };
     case 'RESET_DAY':
       return {
@@ -864,6 +870,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           }
           case 'UPDATE_SESSION': {
             await api.workSessions.update(action.id, action.patch).catch((e) => console.warn('Failed to update work session:', e));
+            break;
+          }
+          case 'DELETE_SESSION': {
+            await api.workSessions.delete(action.id).catch((e) => console.warn('Failed to delete work session:', e));
             break;
           }
           default:
