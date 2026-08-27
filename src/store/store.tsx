@@ -98,13 +98,23 @@ function reducer(state: State, action: Action): State {
           };
         }
       }
+      const sanitizedSessions = (action.payload.sessions || []).map((s) => {
+        if (s.startedAt && s.finishedAt && s.startedAt > 0 && s.finishedAt >= s.startedAt) {
+          const diffMs = s.finishedAt - s.startedAt;
+          const diffMin = Math.round(diffMs / 60000);
+          if (diffMs <= 120000 && s.actualMin > 10 && diffMin <= 2) {
+            return { ...s, actualMin: Math.max(1, diffMin) };
+          }
+        }
+        return s;
+      });
       return {
         ...state,
         areas: action.payload.areas,
         projects: action.payload.projects,
         mainTasks: action.payload.mainTasks,
         subtasks: action.payload.subtasks,
-        sessions: action.payload.sessions,
+        sessions: sanitizedSessions,
         settings: action.payload.settings ? { ...state.settings, ...action.payload.settings } : state.settings,
         timer: restoredTimer,
         loading: false
@@ -113,18 +123,51 @@ function reducer(state: State, action: Action): State {
     case 'START': {
       const now = Date.now();
       let next = state;
+      let sessions = state.sessions;
+
+      // If another task was currently running, close its active work session segment first
       if (state.timer.subtaskId && state.timer.subtaskId !== action.id) {
-        const banked = elapsedOf(state.timer, now);
+        const prevId = state.timer.subtaskId;
+        const prevTask = state.subtasks.find((s) => s.id === prevId);
+        const segStart = state.timer.segmentStart ?? now;
+        const sessionMs = state.timer.status === 'running' ? Math.max(0, now - segStart) : 0;
+        const totalWorked = state.timer.accumulatedMs + sessionMs;
+
+        if (prevTask && sessionMs > 0) {
+          const sessionActualMin = Math.max(1, Math.round(sessionMs / 60000));
+          const meta = describe(state, prevTask);
+          const session: Session = {
+            id: `sess-${now}`,
+            subtaskId: prevId,
+            date: isoDate(),
+            areaName: meta.area,
+            projectName: meta.project,
+            mainTaskName: meta.mainTask,
+            subtaskName: prevTask.title,
+            estimateMin: prevTask.estimateMin,
+            actualMin: sessionActualMin,
+            startedAt: segStart,
+            finishedAt: now,
+            status: 'Paused',
+            notes: 'Paused session'
+          };
+          sessions = [session, ...sessions];
+        }
+
         next = {
           ...state,
+          sessions,
           subtasks: state.subtasks.map((s) =>
-            s.id === state.timer.subtaskId
-              ? { ...s, workedMs: s.workedMs + banked, status: s.status === 'Completed' ? s.status : 'Paused' }
+            s.id === prevId
+              ? { ...s, workedMs: totalWorked, status: s.status === 'Completed' ? s.status : 'Paused' }
               : s
           )
         };
       }
+
       const target = next.subtasks.find((s) => s.id === action.id);
+      const targetWorkedMs = target ? target.workedMs : 0;
+
       return {
         ...next,
         subtasks: next.subtasks.map((s) =>
@@ -134,7 +177,7 @@ function reducer(state: State, action: Action): State {
           subtaskId: action.id,
           status: 'running',
           segmentStart: now,
-          accumulatedMs: target ? target.workedMs : 0,
+          accumulatedMs: targetWorkedMs,
           firstStartedAt: state.timer.subtaskId === action.id ? state.timer.firstStartedAt ?? now : now
         },
         dayActualStartMin: state.dayActualStartMin ?? minutesFromEpoch(now)
@@ -143,13 +186,17 @@ function reducer(state: State, action: Action): State {
     case 'PAUSE': {
       if (state.timer.status !== 'running') return state;
       const now = Date.now();
-      const banked = elapsedOf(state.timer, now);
       const id = state.timer.subtaskId;
-      const task = id ? state.subtasks.find((s) => s.id === id) : null;
+      if (!id) return state;
+
+      const segStart = state.timer.segmentStart ?? now;
+      const sessionMs = Math.max(0, now - segStart);
+      const sessionActualMin = Math.max(1, Math.round(sessionMs / 60000));
+
+      const task = state.subtasks.find((s) => s.id === id);
       let sessions = state.sessions;
-      if (task && id) {
-        const actualMin = Math.max(1, Math.round(banked / 60000));
-        const startedAt = state.timer.firstStartedAt ?? (now - banked);
+
+      if (task) {
         const meta = describe(state, task);
         const session: Session = {
           id: `sess-${now}`,
@@ -160,67 +207,105 @@ function reducer(state: State, action: Action): State {
           mainTaskName: meta.mainTask,
           subtaskName: task.title,
           estimateMin: task.estimateMin,
-          actualMin,
-          startedAt,
+          actualMin: sessionActualMin,
+          startedAt: segStart,
           finishedAt: now,
           status: 'Paused',
           notes: 'Paused session'
         };
         sessions = [session, ...sessions];
       }
+
+      const totalWorked = (task ? task.workedMs : 0) + sessionMs;
+
       return {
         ...state,
         sessions,
         subtasks: state.subtasks.map((s) =>
-          s.id === state.timer.subtaskId ? { ...s, status: 'Paused', workedMs: banked } : s
+          s.id === id ? { ...s, status: 'Paused', workedMs: totalWorked } : s
         ),
-        timer: { ...state.timer, status: 'paused', accumulatedMs: banked, segmentStart: null }
+        timer: { ...state.timer, status: 'paused', accumulatedMs: totalWorked, segmentStart: null }
       };
     }
     case 'RESUME': {
       if (state.timer.status !== 'paused' || !state.timer.subtaskId) return state;
+      const now = Date.now();
       return {
         ...state,
         subtasks: state.subtasks.map((s) =>
           s.id === state.timer.subtaskId ? { ...s, status: 'In Progress' } : s
         ),
-        timer: { ...state.timer, status: 'running', segmentStart: Date.now() }
+        timer: { ...state.timer, status: 'running', segmentStart: now }
       };
     }
     case 'FINISH': {
       const id = state.timer.subtaskId;
       if (!id) return state;
       const now = Date.now();
-      const totalMs = elapsedOf(state.timer, now);
       const task = state.subtasks.find((s) => s.id === id);
       if (!task) return state;
-      const actualMin = Math.max(1, Math.round(totalMs / 60000));
-      const startedAt = state.timer.firstStartedAt ?? now - totalMs;
+
+      const isRunning = state.timer.status === 'running';
+      const segStart = state.timer.segmentStart ?? now;
+      const sessionMs = isRunning ? Math.max(0, now - segStart) : 0;
+      const totalWorkedMs = task.workedMs + sessionMs;
       const meta = describe(state, task);
-      const session: Session = {
-        id: `sess-${now}`,
-        subtaskId: id,
-        date: isoDate(),
-        areaName: meta.area,
-        projectName: meta.project,
-        mainTaskName: meta.mainTask,
-        subtaskName: task.title,
-        estimateMin: task.estimateMin,
-        actualMin,
-        startedAt,
-        finishedAt: now,
-        status: 'Completed',
-        notes: action.notes ?? ''
-      };
+
+      let sessions = state.sessions;
+
+      if (isRunning) {
+        const sessionActualMin = Math.max(1, Math.round(sessionMs / 60000));
+        const session: Session = {
+          id: `sess-${now}`,
+          subtaskId: id,
+          date: isoDate(),
+          areaName: meta.area,
+          projectName: meta.project,
+          mainTaskName: meta.mainTask,
+          subtaskName: task.title,
+          estimateMin: task.estimateMin,
+          actualMin: sessionActualMin,
+          startedAt: segStart,
+          finishedAt: now,
+          status: 'Completed',
+          notes: action.notes ?? ''
+        };
+        sessions = [session, ...sessions];
+      } else {
+        const pausedSessionIdx = sessions.findIndex((s) => s.subtaskId === id && s.status === 'Paused');
+        if (pausedSessionIdx !== -1) {
+          sessions = sessions.map((s, idx) =>
+            idx === pausedSessionIdx ? { ...s, status: 'Completed' as const, notes: action.notes || s.notes } : s
+          );
+        } else {
+          const session: Session = {
+            id: `sess-${now}`,
+            subtaskId: id,
+            date: isoDate(),
+            areaName: meta.area,
+            projectName: meta.project,
+            mainTaskName: meta.mainTask,
+            subtaskName: task.title,
+            estimateMin: task.estimateMin,
+            actualMin: Math.max(1, Math.round(totalWorkedMs / 60000)),
+            startedAt: now - Math.max(60000, totalWorkedMs),
+            finishedAt: now,
+            status: 'Completed',
+            notes: action.notes ?? ''
+          };
+          sessions = [session, ...sessions];
+        }
+      }
+
       const subtasks = state.subtasks.map((s) =>
-        s.id === id ? { ...s, status: 'Completed' as const, workedMs: totalMs } : s
+        s.id === id ? { ...s, status: 'Completed' as const, workedMs: totalWorkedMs } : s
       );
       const nextTask = state.settings.autoStartNext ? findNext(subtasks, id) : null;
       if (nextTask) {
         return {
           ...state,
           subtasks: subtasks.map((s) => (s.id === nextTask.id ? { ...s, status: 'In Progress' as const } : s)),
-          sessions: [session, ...state.sessions],
+          sessions,
           timer: {
             subtaskId: nextTask.id,
             status: 'running',
@@ -233,7 +318,7 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         subtasks,
-        sessions: [session, ...state.sessions],
+        sessions,
         timer: { subtaskId: null, status: 'idle', segmentStart: null, accumulatedMs: 0, firstStartedAt: null }
       };
     }
@@ -241,12 +326,15 @@ function reducer(state: State, action: Action): State {
       const id = state.timer.subtaskId;
       if (!id) return state;
       const now = Date.now();
-      const banked = elapsedOf(state.timer, now);
       const task = state.subtasks.find((s) => s.id === id);
       let sessions = state.sessions;
-      if (task) {
-        const actualMin = Math.max(1, Math.round(banked / 60000));
-        const startedAt = state.timer.firstStartedAt ?? (now - banked);
+      const isRunning = state.timer.status === 'running';
+      const segStart = state.timer.segmentStart ?? now;
+      const sessionMs = isRunning ? Math.max(0, now - segStart) : 0;
+      const totalWorkedMs = (task ? task.workedMs : 0) + sessionMs;
+
+      if (task && sessionMs > 0) {
+        const sessionActualMin = Math.max(1, Math.round(sessionMs / 60000));
         const meta = describe(state, task);
         const session: Session = {
           id: `sess-${now}`,
@@ -257,16 +345,17 @@ function reducer(state: State, action: Action): State {
           mainTaskName: meta.mainTask,
           subtaskName: task.title,
           estimateMin: task.estimateMin,
-          actualMin,
-          startedAt,
+          actualMin: sessionActualMin,
+          startedAt: segStart,
           finishedAt: now,
           status: 'Skipped',
           notes: 'Skipped session'
         };
         sessions = [session, ...sessions];
       }
+
       const subtasks = state.subtasks.map((s) =>
-        s.id === id ? { ...s, status: 'Paused' as const, workedMs: banked } : s
+        s.id === id ? { ...s, status: 'Paused' as const, workedMs: totalWorkedMs } : s
       );
       const nextTask = findNext(subtasks, id);
       if (!nextTask) {
@@ -746,12 +835,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const prevSubtaskId = state.timer.subtaskId;
             const now = Date.now();
             if (prevSubtaskId && prevSubtaskId !== action.id) {
-              const banked = elapsedOf(state.timer, now);
+              const prevTask = state.subtasks.find((s) => s.id === prevSubtaskId);
+              const segStart = state.timer.segmentStart ?? now;
+              const sessionMs = state.timer.status === 'running' ? Math.max(0, now - segStart) : 0;
+              const totalWorked = state.timer.accumulatedMs + sessionMs;
+              const meta = prevTask ? describe(state, prevTask) : null;
               await api.timer.recordEvent({
                 subtaskId: prevSubtaskId,
                 eventType: 'PAUSE',
-                accumulatedMs: banked,
-                firstStartedAt: state.timer.firstStartedAt
+                accumulatedMs: totalWorked,
+                segmentStart: segStart,
+                firstStartedAt: state.timer.firstStartedAt,
+                sessionMeta: meta ? {
+                  date: isoDate(),
+                  areaName: meta.area,
+                  projectName: meta.project,
+                  mainTaskName: meta.mainTask,
+                  status: 'Paused'
+                } : undefined
               }).catch((e) => console.warn('Failed to record PAUSE for previous task:', e));
             }
             const target = state.subtasks.find((s) => s.id === action.id);
@@ -767,15 +868,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             break;
           }
           case 'PAUSE': {
-            if (state.timer.subtaskId) {
+            if (state.timer.subtaskId && state.timer.status === 'running') {
               const now = Date.now();
-              const banked = elapsedOf(state.timer, now);
+              const segStart = state.timer.segmentStart ?? now;
+              const sessionMs = Math.max(0, now - segStart);
               const task = state.subtasks.find((s) => s.id === state.timer.subtaskId);
+              const totalWorked = (task ? task.workedMs : 0) + sessionMs;
               const meta = task ? describe(state, task) : null;
               const res = await api.timer.recordEvent({
                 subtaskId: state.timer.subtaskId,
                 eventType: 'PAUSE',
-                accumulatedMs: banked,
+                accumulatedMs: totalWorked,
+                segmentStart: segStart,
                 firstStartedAt: state.timer.firstStartedAt,
                 sessionMeta: meta ? {
                   date: isoDate(),
@@ -816,13 +920,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const id = state.timer.subtaskId;
             if (id) {
               const now = Date.now();
-              const banked = elapsedOf(state.timer, now);
               const task = state.subtasks.find((s) => s.id === id);
+              const isRunning = state.timer.status === 'running';
+              const segStart = state.timer.segmentStart ?? now;
+              const sessionMs = isRunning ? Math.max(0, now - segStart) : 0;
+              const totalWorkedMs = (task ? task.workedMs : 0) + sessionMs;
               const meta = task ? describe(state, task) : null;
               const res = await api.timer.recordEvent({
                 subtaskId: id,
                 eventType: 'SKIP',
-                accumulatedMs: banked,
+                accumulatedMs: totalWorkedMs,
+                segmentStart: segStart,
                 firstStartedAt: state.timer.firstStartedAt,
                 sessionMeta: meta ? {
                   date: isoDate(),
@@ -845,7 +953,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               }
 
               const subtasks = state.subtasks.map((s) =>
-                s.id === id ? { ...s, status: 'Paused' as const, workedMs: banked } : s
+                s.id === id ? { ...s, status: 'Paused' as const, workedMs: totalWorkedMs } : s
               );
               const nextTask = findNext(subtasks, id);
               if (nextTask) {
@@ -866,13 +974,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               const task = state.subtasks.find((s) => s.id === id);
               if (task) {
                 const now = Date.now();
-                const totalMs = elapsedOf(state.timer, now);
+                const isRunning = state.timer.status === 'running';
+                const segStart = state.timer.segmentStart ?? now;
+                const sessionMs = isRunning ? Math.max(0, now - segStart) : 0;
+                const totalMs = task.workedMs + sessionMs;
                 const meta = describe(state, task);
 
                 const res = await api.timer.recordEvent({
                   subtaskId: id,
                   eventType: 'FINISH',
                   accumulatedMs: totalMs,
+                  segmentStart: segStart,
                   firstStartedAt: state.timer.firstStartedAt ?? (now - totalMs),
                   notes: action.notes ?? '',
                   sessionMeta: {

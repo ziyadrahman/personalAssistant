@@ -75,8 +75,10 @@ class TimerService {
     // 4. Create WorkSession if sessionMeta provided or eventType is FINISH/PAUSE/SKIP
     let createdSession = null;
     if (sessionMeta && updatedSubtask) {
-      const actualMin = Math.max(1, Math.round(workedMs / 60000));
-      const startedAt = firstStartedAt ? new Date(firstStartedAt) : new Date(timestamp.getTime() - workedMs);
+      const segStartMs = segmentStart ? new Date(segmentStart).getTime() : timestamp.getTime();
+      const sessionMs = Math.max(0, timestamp.getTime() - segStartMs);
+      const actualMin = sessionMs > 0 ? Math.max(1, Math.round(sessionMs / 60000)) : Math.max(1, Math.round(workedMs / 60000));
+      const startedAt = segmentStart ? new Date(segmentStart) : new Date(timestamp.getTime() - (sessionMs || 60000));
       const defaultStatus = eventType === 'FINISH' ? 'Completed' : eventType === 'SKIP' ? 'Skipped' : 'Paused';
       
       createdSession = await WorkSession.create({
