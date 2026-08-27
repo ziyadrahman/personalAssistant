@@ -11,6 +11,7 @@ import {
   PlusIcon,
   SearchIcon,
   SunIcon,
+  Trash2Icon,
   XIcon,
   CheckIcon
 } from 'lucide-react';
@@ -373,6 +374,16 @@ export function BrainDump() {
                     title="Add Project to Area">
                     <PlusIcon size={11} /> Project
                   </button>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Are you sure you want to delete "${area.name}" and all its projects and tasks?`)) {
+                        dispatch({ type: 'DELETE_AREA', id: area.id });
+                      }
+                    }}
+                    className="flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 transition-colors"
+                    title="Delete Area">
+                    <Trash2Icon size={11} /> Delete
+                  </button>
                 </div>
               </div>
 
@@ -449,6 +460,16 @@ export function BrainDump() {
                             title="Add Main Task">
                             <PlusIcon size={11} /> Main Task
                           </button>
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to delete "${project.name}" and all its main tasks?`)) {
+                                dispatch({ type: 'DELETE_PROJECT', id: project.id });
+                              }
+                            }}
+                            className="flex items-center gap-1 text-[11px] text-rose-400/80 hover:text-rose-300 transition-colors"
+                            title="Delete Project">
+                            <Trash2Icon size={11} /> Delete
+                          </button>
                         </div>
                       </div>
 
@@ -522,6 +543,16 @@ export function BrainDump() {
                                 }}
                                 className="flex items-center gap-1 rounded bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-300 hover:bg-violet-500/20 transition-colors">
                                 <PlusIcon size={10} /> Add Sub-task
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (window.confirm(`Are you sure you want to delete "${main.name}" and all its subtasks?`)) {
+                                    dispatch({ type: 'DELETE_MAIN_TASK', id: main.id });
+                                  }
+                                }}
+                                className="flex items-center gap-1 text-[10px] text-rose-400/80 hover:text-rose-300 transition-colors"
+                                title="Delete Main Task">
+                                <Trash2Icon size={10} /> Delete
                               </button>
                             </div>
                           </div>
@@ -744,6 +775,18 @@ function TableRow({
           className="text-slate-400 opacity-0 transition-opacity hover:text-slate-200 group-hover:opacity-100 p-1 shrink-0"
           title="Quick Edit Task">
           <PencilIcon size={13} />
+        </button>
+
+        {/* Delete Subtask Icon */}
+        <button
+          onClick={() => {
+            if (window.confirm(`Delete "${task.title}"?`)) {
+              dispatch({ type: 'DELETE_SUBTASK', id: task.id });
+            }
+          }}
+          className="text-slate-500 opacity-0 transition-opacity hover:text-rose-400 group-hover:opacity-100 p-1 shrink-0"
+          title="Delete Subtask">
+          <Trash2Icon size={13} />
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">

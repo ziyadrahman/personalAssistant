@@ -455,6 +455,17 @@ export function TaskDrawer({ task, onClose }: { task: Subtask; onClose: () => vo
         {/* Footer */}
         <footer className="flex items-center gap-3 border-t border-white/[0.08] px-6 py-4 shrink-0 bg-black/20">
           <Button
+            className="py-2.5 px-3 font-medium text-[13px] text-rose-300 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20"
+            onClick={() => {
+              if (window.confirm(`Delete "${task.title}"?`)) {
+                dispatch({ type: 'DELETE_SUBTASK', id: task.id });
+                onClose();
+              }
+            }}
+            title="Delete task">
+            <Trash2Icon size={14} />
+          </Button>
+          <Button
             className="flex-1 py-2.5 font-medium text-[13px] bg-white/[0.05] border border-white/10 hover:bg-white/[0.08]"
             onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: task.id })}>
             {task.plannedToday ? 'Remove from today' : 'Add to today'}

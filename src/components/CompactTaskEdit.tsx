@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CalendarIcon, ExternalLinkIcon, XIcon } from 'lucide-react';
+import { CalendarIcon, ExternalLinkIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Energy, Priority, Status, Subtask } from '../types';
 import { Button, cn, inputClass, Select } from './ui';
@@ -198,16 +198,29 @@ export function CompactTaskEdit({
 
         {/* Footer Actions */}
         <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-4">
-          {onOpenFullDrawer && (
+          <div className="flex items-center gap-2">
+            {onOpenFullDrawer && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenFullDrawer();
+                }}
+                className="flex items-center gap-1.5 text-[12px] text-slate-400 hover:text-violet-300 transition-colors">
+                <ExternalLinkIcon size={13} /> More details
+              </button>
+            )}
             <button
               onClick={() => {
-                onClose();
-                onOpenFullDrawer();
+                if (window.confirm(`Delete "${task.title}"?`)) {
+                  dispatch({ type: 'DELETE_SUBTASK', id: task.id });
+                  onClose();
+                }
               }}
-              className="flex items-center gap-1.5 text-[12px] text-slate-400 hover:text-violet-300 transition-colors">
-              <ExternalLinkIcon size={13} /> More details
+              className="flex items-center gap-1 text-[12px] text-rose-400/80 hover:text-rose-300 transition-colors ml-2"
+              title="Delete task">
+              <Trash2Icon size={13} /> Delete
             </button>
-          )}
+          </div>
           <div className="flex items-center gap-2 ml-auto">
             <Button onClick={onClose} className="px-3 py-1.5 text-[12px]">
               Cancel

@@ -41,11 +41,7 @@ class MainTaskService {
       throw ApiError.notFound('Main Task not found');
     }
 
-    const subTaskCount = await SubTask.countDocuments({ mainTaskId, userId });
-    if (subTaskCount > 0) {
-      throw ApiError.badRequest(`Cannot delete main task. It contains ${subTaskCount} subtask(s).`);
-    }
-
+    await SubTask.deleteMany({ mainTaskId, userId });
     await mainTask.deleteOne();
     return true;
   }

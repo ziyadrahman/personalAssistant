@@ -1,5 +1,6 @@
 const Project = require('../models/Project.model');
 const MainTask = require('../models/MainTask.model');
+const SubTask = require('../models/SubTask.model');
 const ApiError = require('../utils/apiError');
 
 class ProjectService {
@@ -41,11 +42,11 @@ class ProjectService {
       throw ApiError.notFound('Project not found');
     }
 
-    const mainTaskCount = await MainTask.countDocuments({ projectId, userId });
-    if (mainTaskCount > 0) {
-      throw ApiError.badRequest(`Cannot delete project. It contains ${mainTaskCount} main task(s).`);
-    }
+    const mainTasks = await MainTask.find({ projectId, userId });
+    const mainTaskIds = mainTasks.map((m) => m._id);
 
+    await SubTask.deleteMany({ mainTaskId: { $in: mainTaskIds }, userId });
+    await MainTask.deleteMany({ projectId, userId });
     await project.deleteOne();
     return true;
   }

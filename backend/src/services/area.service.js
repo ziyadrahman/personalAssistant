@@ -1,5 +1,7 @@
 const Area = require('../models/Area.model');
 const Project = require('../models/Project.model');
+const MainTask = require('../models/MainTask.model');
+const SubTask = require('../models/SubTask.model');
 const ApiError = require('../utils/apiError');
 
 class AreaService {
@@ -37,12 +39,15 @@ class AreaService {
       throw ApiError.notFound('Area not found');
     }
 
-    // Check if projects belong to this area
-    const projectCount = await Project.countDocuments({ areaId, userId });
-    if (projectCount > 0) {
-      throw ApiError.badRequest(`Cannot delete area. It contains ${projectCount} project(s).`);
-    }
+    const projects = await Project.find({ areaId, userId });
+    const projectIds = projects.map((p) => p._id);
 
+    const mainTasks = await MainTask.find({ projectId: { $in: projectIds }, userId });
+    const mainTaskIds = mainTasks.map((m) => m._id);
+
+    await SubTask.deleteMany({ mainTaskId: { $in: mainTaskIds }, userId });
+    await MainTask.deleteMany({ projectId: { $in: projectIds }, userId });
+    await Project.deleteMany({ areaId, userId });
     await area.deleteOne();
     return true;
   }

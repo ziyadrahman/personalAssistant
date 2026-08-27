@@ -59,6 +59,10 @@ type Action =
 { type: 'UPDATE_SETTINGS'; patch: Partial<Settings> } |
 { type: 'UPDATE_SESSION'; id: string; patch: Partial<Session> } |
 { type: 'DELETE_SESSION'; id: string } |
+{ type: 'DELETE_AREA'; id: string } |
+{ type: 'DELETE_PROJECT'; id: string } |
+{ type: 'DELETE_MAIN_TASK'; id: string } |
+{ type: 'DELETE_SUBTASK'; id: string } |
 { type: 'RESET_DAY' };
 
 const initialState: State = {
@@ -525,6 +529,42 @@ function reducer(state: State, action: Action): State {
         ...state,
         mainTasks: [...state.mainTasks, action.mainTask]
       };
+    case 'DELETE_AREA': {
+      const areaId = action.id;
+      const projectIds = state.projects.filter((p) => p.areaId === areaId).map((p) => p.id);
+      const mainTaskIds = state.mainTasks.filter((m) => projectIds.includes(m.projectId)).map((m) => m.id);
+      return {
+        ...state,
+        areas: state.areas.filter((a) => a.id !== areaId),
+        projects: state.projects.filter((p) => p.areaId !== areaId),
+        mainTasks: state.mainTasks.filter((m) => !projectIds.includes(m.projectId)),
+        subtasks: state.subtasks.filter((s) => !mainTaskIds.includes(s.mainTaskId))
+      };
+    }
+    case 'DELETE_PROJECT': {
+      const projectId = action.id;
+      const mainTaskIds = state.mainTasks.filter((m) => m.projectId === projectId).map((m) => m.id);
+      return {
+        ...state,
+        projects: state.projects.filter((p) => p.id !== projectId),
+        mainTasks: state.mainTasks.filter((m) => m.projectId !== projectId),
+        subtasks: state.subtasks.filter((s) => !mainTaskIds.includes(s.mainTaskId))
+      };
+    }
+    case 'DELETE_MAIN_TASK': {
+      const mainTaskId = action.id;
+      return {
+        ...state,
+        mainTasks: state.mainTasks.filter((m) => m.id !== mainTaskId),
+        subtasks: state.subtasks.filter((s) => s.mainTaskId !== mainTaskId)
+      };
+    }
+    case 'DELETE_SUBTASK': {
+      return {
+        ...state,
+        subtasks: state.subtasks.filter((s) => s.id !== action.id)
+      };
+    }
     case 'TOGGLE_CHECK':
       return {
         ...state,
@@ -857,6 +897,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 id: action.mainTask.id,
                 patch: { id: createdMain.id, projectId }
               });
+            }
+            break;
+          }
+          case 'DELETE_AREA': {
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.areas.delete(targetId).catch((e) => console.warn('Failed to delete area:', e));
+            }
+            break;
+          }
+          case 'DELETE_PROJECT': {
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.projects.delete(targetId).catch((e) => console.warn('Failed to delete project:', e));
+            }
+            break;
+          }
+          case 'DELETE_MAIN_TASK': {
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.mainTasks.delete(targetId).catch((e) => console.warn('Failed to delete main task:', e));
+            }
+            break;
+          }
+          case 'DELETE_SUBTASK': {
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.subtasks.delete(targetId).catch((e) => console.warn('Failed to delete subtask:', e));
             }
             break;
           }
