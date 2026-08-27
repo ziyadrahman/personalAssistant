@@ -1,7 +1,7 @@
 import { RotateCcwIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Button, Card, Field, inputClass, Kbd, PageHeader, Select } from '../components/ui';
-import { parseClock, toInputClock } from '../lib/time';
+import { fmtClock, parseClock, toInputClock } from '../lib/time';
 
 export function Settings() {
   const { settings, dispatch } = useStore();
@@ -29,7 +29,10 @@ export function Settings() {
               className={inputClass}
             />
           </Field>
-          <Field label="Available hours" hint="Used for the over-capacity warning.">
+          <Field
+            label="Available hours"
+            hint={`Ends at ${fmtClock(settings.dayStartMin + settings.availableHours * 60)} · Used for capacity limit`}
+          >
             <Select
               value={settings.availableHours}
               onChange={(e) => patch({ availableHours: Number(e.target.value) })}>

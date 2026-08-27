@@ -126,7 +126,10 @@ export function TodaysPlan() {
             className={inputClass} />
           
         </Field>
-        <Field label="Available hours">
+        <Field
+          label="Available hours"
+          hint={`Ends at ${fmtClock(settings.dayStartMin + settings.availableHours * 60)}`}
+        >
           <Select
             value={settings.availableHours}
             onChange={(e) =>

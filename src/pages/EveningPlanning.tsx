@@ -296,7 +296,10 @@ export function EveningPlanning() {
               className={inputClass}
             />
           </Field>
-          <Field label="Available Hours">
+          <Field
+            label="Available Hours"
+            hint={`Ends at ${fmtClock(tomorrowStartMin + tomorrowAvailableHours * 60)}`}
+          >
             <Select
               value={tomorrowAvailableHours}
               onChange={(e) => setTomorrowAvailableHours(Number(e.target.value))}
