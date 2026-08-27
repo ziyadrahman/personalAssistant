@@ -74,13 +74,13 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
   const currentProject = projects.find((p) => p.id === projectId);
   const currentMain = mainTasks.find((m) => m.id === mainTaskId);
 
-  const handleCreateTask = (plannedToday: boolean, startImmediately: boolean = false) => {
+  const handleCreateTask = async (plannedToday: boolean, startImmediately: boolean = false) => {
     if (!title.trim()) return;
 
     let targetAreaId = areaId;
     if (isCreatingArea && newAreaName.trim()) {
       targetAreaId = `a-${Date.now()}`;
-      dispatch({
+      await dispatch({
         type: 'ADD_AREA',
         area: { id: targetAreaId, name: newAreaName.trim(), color: '#8B5CF6' }
       });
@@ -89,7 +89,7 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
     let targetProjectId = projectId;
     if ((isCreatingProject || isCreatingArea) && newProjectName.trim()) {
       targetProjectId = `p-${Date.now()}`;
-      dispatch({
+      await dispatch({
         type: 'ADD_PROJECT',
         project: { id: targetProjectId, areaId: targetAreaId, name: newProjectName.trim() },
         mainTask: { id: `m-${Date.now()}`, projectId: targetProjectId, name: newMainTaskName.trim() || 'General' }
@@ -99,7 +99,7 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
     let targetMainTaskId = mainTaskId;
     if (isCreatingMainTask && newMainTaskName.trim() && !isCreatingProject && !isCreatingArea) {
       targetMainTaskId = `m-${Date.now()}`;
-      dispatch({
+      await dispatch({
         type: 'ADD_MAIN_TASK',
         mainTask: { id: targetMainTaskId, projectId: targetProjectId, name: newMainTaskName.trim() }
       });
@@ -125,7 +125,7 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
       workedMs: 0
     };
 
-    dispatch({ type: 'ADD_SUBTASK', subtask });
+    await dispatch({ type: 'ADD_SUBTASK', subtask });
 
     if (startImmediately) {
       dispatch({ type: 'START', id: subtaskId });

@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState } from
 'react';
 import * as seed from '../data/seed';
@@ -488,17 +489,26 @@ function reducer(state: State, action: Action): State {
     case 'UPDATE_AREA':
       return {
         ...state,
-        areas: state.areas.map((a) => (a.id === action.id ? { ...a, ...action.patch } : a))
+        areas: state.areas.map((a) => (a.id === action.id ? { ...a, ...action.patch } : a)),
+        projects: action.patch.id
+          ? state.projects.map((p) => (p.areaId === action.id ? { ...p, areaId: action.patch.id! } : p))
+          : state.projects
       };
     case 'UPDATE_PROJECT':
       return {
         ...state,
-        projects: state.projects.map((p) => (p.id === action.id ? { ...p, ...action.patch } : p))
+        projects: state.projects.map((p) => (p.id === action.id ? { ...p, ...action.patch } : p)),
+        mainTasks: action.patch.id
+          ? state.mainTasks.map((m) => (m.projectId === action.id ? { ...m, projectId: action.patch.id! } : m))
+          : state.mainTasks
       };
     case 'UPDATE_MAIN_TASK':
       return {
         ...state,
-        mainTasks: state.mainTasks.map((m) => (m.id === action.id ? { ...m, ...action.patch } : m))
+        mainTasks: state.mainTasks.map((m) => (m.id === action.id ? { ...m, ...action.patch } : m)),
+        subtasks: action.patch.id
+          ? state.subtasks.map((s) => (s.mainTaskId === action.id ? { ...s, mainTaskId: action.patch.id! } : s))
+          : state.subtasks
       };
     case 'ADD_AREA':
       return { ...state, areas: [...state.areas, action.area] };
@@ -620,6 +630,21 @@ const StoreContext = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, rawDispatch] = useReducer(reducer, initialState);
   const [now, setNow] = useState(() => Date.now());
+  const idMap = useRef<Map<string, string>>(new Map());
+
+  const isTempId = useCallback((id: string) => !/^[0-9a-fA-F]{24}$/.test(id), []);
+  const resolveId = useCallback(
+    async (id: string): Promise<string> => {
+      if (!id || !isTempId(id)) return id;
+      if (idMap.current.has(id)) return idMap.current.get(id)!;
+      const start = Date.now();
+      while (!idMap.current.has(id) && Date.now() - start < 4000) {
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return idMap.current.get(id) || id;
+    },
+    [isTempId]
+  );
 
   // Initial backend load
   useEffect(() => {
@@ -677,23 +702,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               color: action.area.color
             });
             if (created?.id) {
+              idMap.current.set(action.area.id, created.id);
               rawDispatch({
-                type: 'SET_INITIAL_DATA',
-                payload: {
-                  areas: state.areas.map((a) => (a.id === action.area.id ? { ...a, id: created.id } : a)),
-                  projects: state.projects,
-                  mainTasks: state.mainTasks,
-                  subtasks: state.subtasks,
-                  sessions: state.sessions,
-                  settings: state.settings
-                }
+                type: 'UPDATE_AREA',
+                id: action.area.id,
+                patch: { id: created.id }
               });
             }
             break;
           }
           case 'ADD_SUBTASK': {
+            const mainTaskId = await resolveId(action.subtask.mainTaskId);
             const created = await api.subtasks.create({
-              mainTaskId: action.subtask.mainTaskId,
+              mainTaskId,
               title: action.subtask.title,
               description: action.subtask.description,
               estimateMin: action.subtask.estimateMin,
@@ -708,28 +729,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               plannedToday: action.subtask.plannedToday
             });
             if (created?.id) {
+              idMap.current.set(action.subtask.id, created.id);
               rawDispatch({
                 type: 'UPDATE_SUBTASK',
                 id: action.subtask.id,
-                patch: { id: created.id }
+                patch: { id: created.id, mainTaskId }
               });
             }
             break;
           }
           case 'UPDATE_SUBTASK': {
-            await api.subtasks.update(action.id, action.patch);
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.subtasks.update(targetId, action.patch).catch((e) => console.warn('Failed to update subtask:', e));
+            }
             break;
           }
           case 'UPDATE_AREA': {
-            await api.areas.update(action.id, action.patch).catch((e) => console.warn('Failed to update area:', e));
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.areas.update(targetId, action.patch).catch((e) => console.warn('Failed to update area:', e));
+            }
             break;
           }
           case 'UPDATE_PROJECT': {
-            await api.projects.update(action.id, action.patch).catch((e) => console.warn('Failed to update project:', e));
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.projects.update(targetId, action.patch).catch((e) => console.warn('Failed to update project:', e));
+            }
             break;
           }
           case 'UPDATE_MAIN_TASK': {
-            await api.mainTasks.update(action.id, action.patch).catch((e) => console.warn('Failed to update main task:', e));
+            const targetId = idMap.current.get(action.id) || action.id;
+            if (!isTempId(targetId)) {
+              await api.mainTasks.update(targetId, action.patch).catch((e) => console.warn('Failed to update main task:', e));
+            }
             break;
           }
           case 'TOGGLE_PLAN': {
@@ -783,50 +817,45 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             break;
           }
           case 'ADD_PROJECT': {
+            const areaId = await resolveId(action.project.areaId);
             const createdProj = await api.projects.create({
-              areaId: action.project.areaId,
+              areaId,
               name: action.project.name
             });
             if (createdProj?.id) {
+              idMap.current.set(action.project.id, createdProj.id);
+              rawDispatch({
+                type: 'UPDATE_PROJECT',
+                id: action.project.id,
+                patch: { id: createdProj.id, areaId }
+              });
               const createdMain = await api.mainTasks.create({
                 projectId: createdProj.id,
                 name: action.mainTask.name
               });
               if (createdMain?.id) {
-                // Update local IDs with MongoDB ObjectIds
+                idMap.current.set(action.mainTask.id, createdMain.id);
                 rawDispatch({
-                  type: 'SET_INITIAL_DATA',
-                  payload: {
-                    areas: state.areas,
-                    projects: state.projects.map((p) => (p.id === action.project.id ? { ...p, id: createdProj.id } : p)),
-                    mainTasks: state.mainTasks.map((m) =>
-                      m.id === action.mainTask.id ? { ...m, id: createdMain.id, projectId: createdProj.id } : m
-                    ),
-                    subtasks: state.subtasks,
-                    sessions: state.sessions,
-                    settings: state.settings
-                  }
+                  type: 'UPDATE_MAIN_TASK',
+                  id: action.mainTask.id,
+                  patch: { id: createdMain.id, projectId: createdProj.id }
                 });
               }
             }
             break;
           }
           case 'ADD_MAIN_TASK': {
+            const projectId = await resolveId(action.mainTask.projectId);
             const createdMain = await api.mainTasks.create({
-              projectId: action.mainTask.projectId,
+              projectId,
               name: action.mainTask.name
             });
             if (createdMain?.id) {
+              idMap.current.set(action.mainTask.id, createdMain.id);
               rawDispatch({
-                type: 'SET_INITIAL_DATA',
-                payload: {
-                  areas: state.areas,
-                  projects: state.projects,
-                  mainTasks: state.mainTasks.map((m) => (m.id === action.mainTask.id ? { ...m, id: createdMain.id } : m)),
-                  subtasks: state.subtasks,
-                  sessions: state.sessions,
-                  settings: state.settings
-                }
+                type: 'UPDATE_MAIN_TASK',
+                id: action.mainTask.id,
+                patch: { id: createdMain.id, projectId }
               });
             }
             break;
