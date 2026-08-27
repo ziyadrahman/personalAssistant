@@ -2,6 +2,7 @@ import { RotateCcwIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Button, Card, Field, inputClass, Kbd, PageHeader, Select } from '../components/ui';
 import { fmtClock, parseClock, toInputClock } from '../lib/time';
+import { WebPushTestCard } from '../components/WebPushTestCard';
 
 export function Settings() {
   const { settings, dispatch } = useStore();
@@ -10,6 +11,8 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-[760px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader title="Settings" subtitle="A handful of switches. Nothing else to configure." />
+
+      <WebPushTestCard />
 
       <Card className="mb-4 p-4 sm:p-6">
         <h2 className="mb-4 sm:mb-5 text-[13px] font-medium text-ink">Day</h2>

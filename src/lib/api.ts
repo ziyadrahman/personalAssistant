@@ -187,5 +187,17 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ date })
       })
+  },
+  push: {
+    getVapidPublicKey: () => request('/push/vapid-public-key'),
+    subscribe: (subscription: any) =>
+      request('/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify({ subscription })
+      }),
+    sendTest: () =>
+      request('/push/send-test', {
+        method: 'POST'
+      })
   }
 };

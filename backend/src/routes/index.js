@@ -12,6 +12,7 @@ const parkingLotRoutes = require('./parkingLot.routes');
 const settingsRoutes = require('./settings.routes');
 const timerRoutes = require('./timer.routes');
 const aiRoutes = require('./ai.routes');
+const pushRoutes = require('./push.routes');
 
 router.use('/auth', authRoutes);
 router.use('/areas', areaRoutes);
@@ -24,5 +25,6 @@ router.use('/parking-lot', parkingLotRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/timer', timerRoutes);
 router.use('/ai', aiRoutes);
+router.use('/push', pushRoutes);
 
 module.exports = router;
