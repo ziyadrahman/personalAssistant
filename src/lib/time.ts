@@ -80,3 +80,59 @@ export function fmtWeekday(iso: string): string {
 export function fmtTimeOfDay(epoch: number): string {
   return fmtClock(minutesFromEpoch(epoch));
 }
+
+export function calcAvailableEndMin(
+  startMin: number,
+  availableHours: number,
+  breakEveryMin = 120,
+  breakLengthMin = 30
+): { endMin: number; netWorkMins: number; breakMins: number; breakCount: number } {
+  const windowMins = availableHours * 60;
+  const endMin = startMin + windowMins;
+
+  if (breakEveryMin <= 0 || breakLengthMin <= 0 || windowMins <= 0) {
+    return { endMin, netWorkMins: windowMins, breakMins: 0, breakCount: 0 };
+  }
+
+  let remaining = windowMins;
+  let currentWorkChunk = 0;
+  let netWorkMins = 0;
+  let breakMins = 0;
+  let breakCount = 0;
+
+  while (remaining > 0) {
+    if (currentWorkChunk < breakEveryMin) {
+      const timeToNextBreak = breakEveryMin - currentWorkChunk;
+      const workAdded = Math.min(remaining, timeToNextBreak);
+      netWorkMins += workAdded;
+      currentWorkChunk += workAdded;
+      remaining -= workAdded;
+    } else {
+      const breakAdded = Math.min(remaining, breakLengthMin);
+      breakMins += breakAdded;
+      breakCount++;
+      currentWorkChunk = 0;
+      remaining -= breakAdded;
+    }
+  }
+
+  return { endMin, netWorkMins, breakMins, breakCount };
+}
+
+export function fmtAvailableEndHint(
+  startMin: number,
+  availableHours: number,
+  breakEveryMin = 120,
+  breakLengthMin = 30
+): string {
+  const { endMin, netWorkMins, breakMins } = calcAvailableEndMin(
+    startMin,
+    availableHours,
+    breakEveryMin,
+    breakLengthMin
+  );
+  if (breakMins > 0) {
+    return `Ends at ${fmtClock(endMin)} (${fmtDuration(netWorkMins)} work + ${fmtDuration(breakMins)} break)`;
+  }
+  return `Ends at ${fmtClock(endMin)}`;
+}

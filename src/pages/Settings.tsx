@@ -90,26 +90,26 @@ export function Settings() {
         <h2 className="mb-4 text-[13px] font-medium text-ink">Keyboard</h2>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-[13px]">
           {[
-          ['Command palette', ['⌘', 'K']],
-          ['Go to Dashboard', ['G', 'D']],
-          ['Go to Brain Dump', ['G', 'B']],
-          ["Go to Today's Plan", ['G', 'T']],
-          ['Go to Work Mode', ['G', 'W']],
-          ['Go to History', ['G', 'H']],
-          ['Pause / resume timer', ['space']],
-          ['Finish current task', ['F']],
-          ['Skip current task', ['S']],
-          ['Exit Work Mode', ['esc']]].
-          map(([label, keys]) =>
-          <li key={label as string} className="flex items-center justify-between gap-4">
-              <span className="text-ink-soft">{label as string}</span>
-              <span className="flex gap-1">
-                {(keys as string[]).map((k) =>
-              <Kbd key={k}>{k}</Kbd>
-              )}
-              </span>
-            </li>
-          )}
+            ['Command palette', ['⌘', 'K']],
+            ['Go to Dashboard', ['G', 'D']],
+            ['Go to Brain Dump', ['G', 'B']],
+            ["Go to Today's Plan", ['G', 'T']],
+            ['Go to Work Mode', ['G', 'W']],
+            ['Go to History', ['G', 'H']],
+            ['Pause / resume timer', ['space']],
+            ['Finish current task', ['F']],
+            ['Skip current task', ['S']],
+            ['Exit Work Mode', ['esc']]].
+            map(([label, keys]) =>
+              <li key={label as string} className="flex items-center justify-between gap-4">
+                <span className="text-ink-soft">{label as string}</span>
+                <span className="flex gap-1">
+                  {(keys as string[]).map((k) =>
+                    <Kbd key={k}>{k}</Kbd>
+                  )}
+                </span>
+              </li>
+            )}
         </ul>
       </Card>
 
@@ -138,7 +138,7 @@ function Toggle({
 
 
 
-}: {label: string;description: string;checked: boolean;onChange: (v: boolean) => void;}) {
+}: { label: string; description: string; checked: boolean; onChange: (v: boolean) => void; }) {
   return (
     <div className="flex items-center justify-between gap-6 px-6 py-4">
       <div>
@@ -150,15 +150,13 @@ function Toggle({
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
-        checked ? 'bg-ink' : 'bg-black/[0.12]'}`
+        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${checked ? 'bg-ink' : 'bg-black/[0.12]'}`
         }>
-        
+
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${
-          checked ? 'left-[18px]' : 'left-0.5'}`
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`
           } />
-        
+
       </button>
     </div>);
 

@@ -10,8 +10,9 @@ import {
   PlayIcon,
   PlusIcon,
   SparklesIcon,
-  XIcon } from
-'lucide-react';
+  XIcon
+} from
+  'lucide-react';
 import { useStore } from '../store/store';
 import {
   AreaDot,
@@ -24,8 +25,9 @@ import {
   PageHeader,
   PriorityTag,
   Select,
-  StatusTag } from
-'../components/ui';
+  StatusTag
+} from
+  '../components/ui';
 import { fmtClock, fmtDuration, nowMinutes, parseClock, toInputClock } from '../lib/time';
 import { buildSchedule } from '../lib/schedule';
 import { AIDailyAdvisorModal } from '../components/AIDailyAdvisorModal';
@@ -48,15 +50,15 @@ export function TodaysPlan() {
 
   const schedule = useMemo(
     () =>
-    buildSchedule({
-      tasks: plannedTasks,
-      plannedStartMin: settings.dayStartMin,
-      actualStartMin: dayActualStartMin,
-      breakEveryMin: settings.breakEveryMin,
-      breakLengthMin: settings.breakLengthMin,
-      liveMinutesByTask,
-      labelFor: (t) => `${describe(t).project} · ${describe(t).mainTask}`
-    }),
+      buildSchedule({
+        tasks: plannedTasks,
+        plannedStartMin: settings.dayStartMin,
+        actualStartMin: dayActualStartMin,
+        breakEveryMin: settings.breakEveryMin,
+        breakLengthMin: settings.breakLengthMin,
+        liveMinutesByTask,
+        labelFor: (t) => `${describe(t).project} · ${describe(t).mainTask}`
+      }),
     [plannedTasks, settings, dayActualStartMin, liveMinutesByTask, describe]
   );
 
@@ -66,9 +68,9 @@ export function TodaysPlan() {
   const overCapacity = overBy > 0;
 
   const overflowCandidates = [...plannedTasks].
-  filter((t) => t.status !== 'Completed').
-  sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || b.estimateMin - a.estimateMin).
-  slice(0, 3);
+    filter((t) => t.status !== 'Completed').
+    sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || b.estimateMin - a.estimateMin).
+    slice(0, 3);
 
   const startDelay = dayActualStartMin !== null ? Math.round(dayActualStartMin - settings.dayStartMin) : 0;
   const available = subtasks.filter((s) => !s.plannedToday && s.status !== 'Completed');
@@ -121,10 +123,10 @@ export function TodaysPlan() {
             type="time"
             value={toInputClock(settings.dayStartMin)}
             onChange={(e) =>
-            dispatch({ type: 'UPDATE_SETTINGS', patch: { dayStartMin: parseClock(e.target.value) } })
+              dispatch({ type: 'UPDATE_SETTINGS', patch: { dayStartMin: parseClock(e.target.value) } })
             }
             className={inputClass} />
-          
+
         </Field>
         <Field
           label="Available hours"
@@ -133,11 +135,11 @@ export function TodaysPlan() {
           <Select
             value={settings.availableHours}
             onChange={(e) =>
-            dispatch({ type: 'UPDATE_SETTINGS', patch: { availableHours: Number(e.target.value) } })
+              dispatch({ type: 'UPDATE_SETTINGS', patch: { availableHours: Number(e.target.value) } })
             }>
-            
+
             {[4, 5, 6, 7, 8, 9, 10, 12].map((h) =>
-            <option key={h} value={h}>
+              <option key={h} value={h}>
                 {h} Hours
               </option>
             )}
@@ -164,31 +166,31 @@ export function TodaysPlan() {
               'mt-0.5 text-[12px]',
               startDelay > 0 ? 'text-signal-critical' : 'text-ink-muted'
             )}>
-            
+
             {dayActualStartMin === null ?
-            `Planned ${fmtClock(settings.dayStartMin)}` :
-            startDelay > 0 ?
-            `Started ${fmtDuration(startDelay)} late` :
-            'Started on time'}
+              `Planned ${fmtClock(settings.dayStartMin)}` :
+              startDelay > 0 ?
+                `Started ${fmtDuration(startDelay)} late` :
+                'Started on time'}
           </p>
         </div>
       </Card>
 
       {/* Drift banner */}
       {schedule.driftMin !== 0 && plannedTasks.length > 0 &&
-      <div
-        className={cn(
-          'mb-4 flex items-center gap-3 rounded-2xl px-5 py-3.5 text-[13px]',
-          schedule.driftMin > 0 ?
-          'bg-signal-criticalSoft text-signal-critical' :
-          'bg-signal-doneSoft text-signal-done'
-        )}
-        role="status">
-        
+        <div
+          className={cn(
+            'mb-4 flex items-center gap-3 rounded-2xl px-5 py-3.5 text-[13px]',
+            schedule.driftMin > 0 ?
+              'bg-signal-criticalSoft text-signal-critical' :
+              'bg-signal-doneSoft text-signal-done'
+          )}
+          role="status">
+
           <span className="font-medium">
             {schedule.driftMin > 0 ?
-          `Late by ${fmtDuration(schedule.driftMin)}` :
-          `Ahead by ${fmtDuration(-schedule.driftMin)}`}
+              `Late by ${fmtDuration(schedule.driftMin)}` :
+              `Ahead by ${fmtDuration(-schedule.driftMin)}`}
           </span>
           <span className="opacity-80">
             Updated schedule — every remaining block has been shifted automatically. New finish{' '}
@@ -199,7 +201,7 @@ export function TodaysPlan() {
 
       {/* Capacity warning */}
       {overCapacity &&
-      <Card className="mb-4 bg-signal-highSoft p-5 shadow-none ring-1 ring-[#f0e2c6]">
+        <Card className="mb-4 bg-signal-highSoft p-5 shadow-none ring-1 ring-[#f0e2c6]">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon size={17} className="mt-0.5 shrink-0 text-signal-high" />
             <div className="flex-1">
@@ -212,15 +214,15 @@ export function TodaysPlan() {
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {overflowCandidates.map((t) =>
-              <button
-                key={t.id}
-                onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: t.id })}
-                className="inline-flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-[12px] text-ink-soft shadow-card transition-colors hover:text-ink">
-                
+                  <button
+                    key={t.id}
+                    onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: t.id })}
+                    className="inline-flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-[12px] text-ink-soft shadow-card transition-colors hover:text-ink">
+
                     <MoonIcon size={12} className="text-ink-faint" />
                     Move “{t.title}” ({fmtDuration(t.estimateMin)}) to tomorrow
                   </button>
-              )}
+                )}
               </div>
             </div>
           </div>
@@ -229,21 +231,21 @@ export function TodaysPlan() {
 
       {/* Timeline */}
       {plannedTasks.length === 0 ?
-      <EmptyState
-        title="Today is empty."
-        body="Pick the subtasks you'll actually execute today. The schedule builds itself from their estimates."
-        action={<Button variant="primary" onClick={() => setPicker(true)}>Choose today's tasks</Button>} /> :
+        <EmptyState
+          title="Today is empty."
+          body="Pick the subtasks you'll actually execute today. The schedule builds itself from their estimates."
+          action={<Button variant="primary" onClick={() => setPicker(true)}>Choose today's tasks</Button>} /> :
 
 
-      <Card className="overflow-hidden">
+        <Card className="overflow-hidden">
           <ul className="divide-y divide-line">
             {schedule.blocks.map((b) => {
-            if (b.kind === 'break') {
-              return (
-                <li
-                  key={b.id}
-                  className="flex items-center gap-5 bg-canvas/70 px-5 py-3 text-[12px] text-ink-muted">
-                  
+              if (b.kind === 'break') {
+                return (
+                  <li
+                    key={b.id}
+                    className="flex items-center gap-5 bg-canvas/70 px-5 py-3 text-[12px] text-ink-muted">
+
                     <span className="tabular w-[150px] shrink-0 font-mono">
                       {fmtClock(b.startMin)} – {fmtClock(b.endMin)}
                     </span>
@@ -252,35 +254,35 @@ export function TodaysPlan() {
                     <span>{fmtDuration(b.durationMin)}</span>
                   </li>);
 
-            }
-            const task = plannedTasks.find((t) => t.id === b.subtaskId)!;
-            const meta = describe(task);
-            const isActive = activeTask?.id === task.id;
-            const isCurrentSlot = nowMin >= b.startMin && nowMin < b.endMin;
-            return (
-              <li
-                key={b.id}
-                className={cn(
-                  'group flex items-center gap-5 px-5 py-3.5 transition-colors',
-                  isActive && 'bg-accent-soft/60',
-                  task.status === 'Completed' && 'opacity-60'
-                )}>
-                
-                  <span
+              }
+              const task = plannedTasks.find((t) => t.id === b.subtaskId)!;
+              const meta = describe(task);
+              const isActive = activeTask?.id === task.id;
+              const isCurrentSlot = nowMin >= b.startMin && nowMin < b.endMin;
+              return (
+                <li
+                  key={b.id}
                   className={cn(
-                    'tabular w-[150px] shrink-0 font-mono text-[12px]',
-                    isCurrentSlot ? 'font-medium text-ink' : 'text-ink-muted'
+                    'group flex items-center gap-5 px-5 py-3.5 transition-colors',
+                    isActive && 'bg-accent-soft/60',
+                    task.status === 'Completed' && 'opacity-60'
                   )}>
-                  
+
+                  <span
+                    className={cn(
+                      'tabular w-[150px] shrink-0 font-mono text-[12px]',
+                      isCurrentSlot ? 'font-medium text-ink' : 'text-ink-muted'
+                    )}>
+
                     {fmtClock(b.startMin)} – {fmtClock(b.endMin)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p
-                    className={cn(
-                      'truncate text-[14px] text-ink',
-                      task.status === 'Completed' && 'line-through'
-                    )}>
-                    
+                      className={cn(
+                        'truncate text-[14px] text-ink',
+                        task.status === 'Completed' && 'line-through'
+                      )}>
+
                       {task.title}
                     </p>
                     <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-ink-muted">
@@ -295,38 +297,38 @@ export function TodaysPlan() {
                   </span>
                   <div className="flex w-[104px] shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                     <IconBtn
-                    label="Move earlier"
-                    onClick={() => dispatch({ type: 'MOVE_ORDER', id: task.id, direction: -1 })}>
-                    
+                      label="Move earlier"
+                      onClick={() => dispatch({ type: 'MOVE_ORDER', id: task.id, direction: -1 })}>
+
                       <ArrowUpIcon size={13} />
                     </IconBtn>
                     <IconBtn
-                    label="Move later"
-                    onClick={() => dispatch({ type: 'MOVE_ORDER', id: task.id, direction: 1 })}>
-                    
+                      label="Move later"
+                      onClick={() => dispatch({ type: 'MOVE_ORDER', id: task.id, direction: 1 })}>
+
                       <ArrowDownIcon size={13} />
                     </IconBtn>
                     <IconBtn
-                    label="Remove from today"
-                    onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: task.id })}>
-                    
+                      label="Remove from today"
+                      onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: task.id })}>
+
                       <XIcon size={13} />
                     </IconBtn>
                     {task.status !== 'Completed' &&
-                  <IconBtn
-                    label="Start this task"
-                    onClick={() => {
-                      dispatch({ type: 'START', id: task.id });
-                      navigate('/work');
-                    }}>
-                    
+                      <IconBtn
+                        label="Start this task"
+                        onClick={() => {
+                          dispatch({ type: 'START', id: task.id });
+                          navigate('/work');
+                        }}>
+
                         <PlayIcon size={13} />
                       </IconBtn>
-                  }
+                    }
                   </div>
                 </li>);
 
-          })}
+            })}
           </ul>
           <div className="flex items-center justify-between bg-canvas/70 px-5 py-3 text-[12px] text-ink-muted">
             <span>
@@ -352,27 +354,27 @@ function IconBtn({
 
 
 
-}: {children: React.ReactNode;label: string;onClick: () => void;}) {
+}: { children: React.ReactNode; label: string; onClick: () => void; }) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
       title={label}
       className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-black/[0.05] hover:text-ink">
-      
+
       {children}
     </button>);
 
 }
 
-function TaskPicker({ tasks, onClose }: {tasks: ReturnType<typeof useStore>['subtasks'];onClose: () => void;}) {
+function TaskPicker({ tasks, onClose }: { tasks: ReturnType<typeof useStore>['subtasks']; onClose: () => void; }) {
   const { describe, dispatch } = useStore();
   const [query, setQuery] = useState('');
   const filtered = tasks.filter((t) => {
     const meta = describe(t);
     return `${t.title} ${meta.project} ${meta.area} ${meta.mainTask}`.
-    toLowerCase().
-    includes(query.trim().toLowerCase());
+      toLowerCase().
+      includes(query.trim().toLowerCase());
   });
 
   return (
@@ -382,11 +384,11 @@ function TaskPicker({ tasks, onClose }: {tasks: ReturnType<typeof useStore>['sub
       role="dialog"
       aria-modal="true"
       aria-label="Add tasks to today">
-      
+
       <div
         className="w-full max-w-[620px] overflow-hidden rounded-2xl bg-surface shadow-pop"
         onMouseDown={(e) => e.stopPropagation()}>
-        
+
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-[15px] font-medium text-ink">Add to today</h2>
@@ -396,7 +398,7 @@ function TaskPicker({ tasks, onClose }: {tasks: ReturnType<typeof useStore>['sub
             onClick={onClose}
             aria-label="Close"
             className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-black/[0.05]">
-            
+
             <XIcon size={15} />
           </button>
         </div>
@@ -407,11 +409,11 @@ function TaskPicker({ tasks, onClose }: {tasks: ReturnType<typeof useStore>['sub
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter tasks…"
             className={inputClass} />
-          
+
         </div>
         <ul className="max-h-[400px] overflow-y-auto p-2">
           {filtered.length === 0 &&
-          <li className="px-3 py-10 text-center text-sm text-ink-muted">Everything is already planned.</li>
+            <li className="px-3 py-10 text-center text-sm text-ink-muted">Everything is already planned.</li>
           }
           {filtered.map((t) => {
             const meta = describe(t);
@@ -420,7 +422,7 @@ function TaskPicker({ tasks, onClose }: {tasks: ReturnType<typeof useStore>['sub
                 <button
                   onClick={() => dispatch({ type: 'TOGGLE_PLAN', id: t.id })}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-black/[0.03]">
-                  
+
                   <CheckCircle2Icon size={16} className="shrink-0 text-ink-faint" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] text-ink">{t.title}</span>
