@@ -1121,6 +1121,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
             break;
           }
+          case 'CHECK_DATE_ROLLOVER':
+          case 'FORCE_ROLLOVER_TOMORROW': {
+            const hasTomorrowPlan = state.subtasks.some((s) => s.plannedTomorrow);
+            await Promise.all(
+              state.subtasks.map((s) => {
+                const isTomorrowPlanned = hasTomorrowPlan ? !!s.plannedTomorrow : s.plannedToday;
+                const nextStatus = s.status === 'Completed' ? s.status : 'Not Started';
+                const nextWorkedMs = s.status === 'Completed' ? s.workedMs : 0;
+                return api.subtasks.update(s.id, {
+                  plannedToday: isTomorrowPlanned,
+                  plannedTomorrow: false,
+                  workedMs: nextWorkedMs,
+                  status: nextStatus
+                }).catch((e) => console.warn(`Failed to sync rollover for subtask ${s.id}:`, e));
+              })
+            );
+            await api.settings.update({
+              lastActiveDate: isoDate()
+            }).catch((e) => console.warn('Failed to update lastActiveDate on backend:', e));
+            break;
+          }
           case 'SAVE_EVENING_PLAN': {
             const tomorrowSubtaskIds = state.subtasks.filter((s) => s.plannedTomorrow).map((s) => s.id);
             await api.dailyPlans.save({

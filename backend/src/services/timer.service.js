@@ -14,7 +14,11 @@ class TimerService {
     }
 
     const timestamp = new Date();
-    const workedMs = typeof accumulatedMs === 'number' ? Math.max(0, accumulatedMs) : 0;
+    const MAX_SINGLE_SESSION_MS = 8 * 3600 * 1000;
+    let workedMs = typeof accumulatedMs === 'number' ? Math.max(0, accumulatedMs) : 0;
+    if (workedMs > MAX_SINGLE_SESSION_MS && (eventType === 'PAUSE' || eventType === 'FINISH')) {
+      workedMs = Math.min(workedMs, MAX_SINGLE_SESSION_MS);
+    }
 
     // 1. Create TimerEvent record
     const event = await TimerEvent.create({

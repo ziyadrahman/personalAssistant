@@ -69,9 +69,14 @@ export function buildSchedule(input: ScheduleInput): ScheduleResult {
     if (t.status === 'Completed') {
       duration = Math.max(1, worked || t.estimateMin);
       completedMin += duration;
-    } else if (t.status === 'In Progress' || t.status === 'Paused') {
+    } else if (t.status === 'In Progress') {
       duration = Math.max(t.estimateMin, worked);
       remainingEstimateMin += Math.max(0, duration - worked);
+    } else if (t.status === 'Paused') {
+      const workedMin = Math.round(t.workedMs / 60000);
+      const remainingForTask = workedMin < t.estimateMin ? Math.max(1, t.estimateMin - workedMin) : t.estimateMin;
+      duration = Math.min(t.estimateMin, remainingForTask);
+      remainingEstimateMin += duration;
     } else {
       remainingEstimateMin += duration;
       if (sinceBreak >= breakEveryMin && breakLengthMin > 0) {
