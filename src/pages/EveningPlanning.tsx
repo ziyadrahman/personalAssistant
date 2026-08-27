@@ -7,6 +7,7 @@ import {
   CheckIcon,
   CoffeeIcon,
   MoonIcon,
+  SearchIcon,
   SparklesIcon,
   XIcon
 } from 'lucide-react';
@@ -38,7 +39,8 @@ export function EveningPlanning() {
     settings,
     describe,
     dispatch,
-    priorityRank
+    priorityRank,
+    areas
   } = store;
 
   const defaultTargetDate = useMemo(() => {
@@ -99,11 +101,57 @@ export function EveningPlanning() {
       .slice(0, 3);
   }, [targetPlannedTasks, priorityRank]);
 
+  // Search & Filter state for Brain Dump tasks selection
+  const [searchQuery, setSearchQuery] = useState('');
+  const [planFilter, setPlanFilter] = useState<'all' | 'selected' | 'unselected'>('all');
+  const [selectedAreaFilter, setSelectedAreaFilter] = useState<string>('All');
+
   // Available tasks in Brain Dump (not completed)
   const brainDumpAvailable = useMemo(
     () => subtasks.filter((s) => s.status !== 'Completed'),
     [subtasks]
   );
+
+  const filteredBrainDumpAvailable = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return brainDumpAvailable.filter((t) => {
+      const isSelected = isTargetToday ? !!t.plannedToday : !!t.plannedTomorrow;
+      if (planFilter === 'selected' && !isSelected) return false;
+      if (planFilter === 'unselected' && isSelected) return false;
+
+      const meta = describe(t);
+      if (selectedAreaFilter !== 'All' && meta.area !== selectedAreaFilter) return false;
+
+      if (!q) return true;
+
+      const matchTitle = t.title.toLowerCase().includes(q);
+      const matchProject = meta.project.toLowerCase().includes(q);
+      const matchArea = meta.area.toLowerCase().includes(q);
+      const matchMainTask = meta.mainTask.toLowerCase().includes(q);
+      const matchTags = t.tags ? t.tags.some((tag) => tag.toLowerCase().includes(q)) : false;
+      const matchContext = t.context ? t.context.toLowerCase().includes(q) : false;
+
+      return matchTitle || matchProject || matchArea || matchMainTask || matchTags || matchContext;
+    });
+  }, [brainDumpAvailable, searchQuery, planFilter, selectedAreaFilter, isTargetToday, describe]);
+
+  const handleSelectAllFiltered = () => {
+    filteredBrainDumpAvailable.forEach((t) => {
+      const isSelected = isTargetToday ? !!t.plannedToday : !!t.plannedTomorrow;
+      if (!isSelected) {
+        dispatch({ type: togglePlanAction, id: t.id });
+      }
+    });
+  };
+
+  const handleDeselectAllFiltered = () => {
+    filteredBrainDumpAvailable.forEach((t) => {
+      const isSelected = isTargetToday ? !!t.plannedToday : !!t.plannedTomorrow;
+      if (isSelected) {
+        dispatch({ type: togglePlanAction, id: t.id });
+      }
+    });
+  };
 
   const { tomorrowDateLabel, tomorrowDateFull } = useMemo(() => {
     if (!targetDateIso) {
@@ -322,21 +370,163 @@ export function EveningPlanning() {
 
       {/* Step 3: Select Subtasks directly from Brain Dump */}
       <section className="mb-6">
-        <h2 className="mb-3 text-[14px] font-semibold text-ink flex items-center gap-2">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">3</span>
-          Select Subtasks for Plan ({tomorrowDateLabel})
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[14px] font-semibold text-ink flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 text-[11px]">3</span>
+            Select Subtasks for Plan ({tomorrowDateLabel})
+          </h2>
+          {filteredBrainDumpAvailable.length > 0 && (
+            <div className="flex items-center gap-2 text-[12px]">
+              <span className="text-ink-muted hidden sm:inline">
+                {filteredBrainDumpAvailable.length} of {brainDumpAvailable.length} tasks
+              </span>
+              <button
+                type="button"
+                onClick={handleSelectAllFiltered}
+                className="rounded-md bg-accent-soft px-2 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors"
+                title="Select all currently visible/filtered tasks"
+              >
+                Select All Filtered
+              </button>
+              <button
+                type="button"
+                onClick={handleDeselectAllFiltered}
+                className="rounded-md bg-black/[0.04] px-2 py-1 text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-black/[0.08] transition-colors"
+                title="Deselect all currently visible/filtered tasks"
+              >
+                Deselect All Filtered
+              </button>
+            </div>
+          )}
+        </div>
+
         <Card className="overflow-hidden">
-          <div className="border-b border-line px-5 py-3 text-[12px] font-medium text-ink-muted">
-            Click tasks to toggle inclusion in Plan ({tomorrowDateLabel})
+          {/* Search & Filter Header Bar */}
+          <div className="border-b border-line bg-canvas/40 p-3 sm:p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {/* Search input field */}
+              <div className="relative flex-1">
+                <SearchIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search tasks by title, project, area..."
+                  className={cn(inputClass, 'bg-surface pl-9 pr-8 shadow-card ring-0 text-[13px]')}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink p-1"
+                    title="Clear search"
+                  >
+                    <XIcon size={13} />
+                  </button>
+                )}
+              </div>
+
+              {/* Status Filter Buttons */}
+              <div className="flex items-center gap-1 bg-surface p-1 rounded-xl border border-line shadow-card shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPlanFilter('all')}
+                  className={cn(
+                    'px-2.5 py-1 text-[12px] rounded-lg transition-colors font-medium',
+                    planFilter === 'all'
+                      ? 'bg-accent text-white shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  All ({brainDumpAvailable.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlanFilter('selected')}
+                  className={cn(
+                    'px-2.5 py-1 text-[12px] rounded-lg transition-colors font-medium',
+                    planFilter === 'selected'
+                      ? 'bg-accent text-white shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  Selected ({brainDumpAvailable.filter((t) => (isTargetToday ? t.plannedToday : t.plannedTomorrow)).length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlanFilter('unselected')}
+                  className={cn(
+                    'px-2.5 py-1 text-[12px] rounded-lg transition-colors font-medium',
+                    planFilter === 'unselected'
+                      ? 'bg-accent text-white shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  Unselected ({brainDumpAvailable.filter((t) => !(isTargetToday ? t.plannedToday : t.plannedTomorrow)).length})
+                </button>
+              </div>
+
+              {/* Area Filter */}
+              {areas && areas.length > 0 && (
+                <Select
+                  value={selectedAreaFilter}
+                  onChange={(e) => setSelectedAreaFilter(e.target.value)}
+                  className="bg-surface text-[12px] shadow-card ring-0 h-[34px] sm:w-[130px] shrink-0"
+                >
+                  <option value="All">All Areas</option>
+                  {areas.map((a) => (
+                    <option key={a.id} value={a.name}>
+                      {a.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </div>
+
+            {(searchQuery || planFilter !== 'all' || selectedAreaFilter !== 'All') && (
+              <div className="flex items-center justify-between text-[11px] text-ink-muted pt-1 border-t border-line/60">
+                <span>
+                  Showing {filteredBrainDumpAvailable.length} of {brainDumpAvailable.length} tasks
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPlanFilter('all');
+                    setSelectedAreaFilter('All');
+                  }}
+                  className="text-accent hover:underline font-medium"
+                >
+                  Reset filters
+                </button>
+              </div>
+            )}
           </div>
-          <ul className="max-h-[320px] overflow-y-auto divide-y divide-line p-2">
-            {brainDumpAvailable.length === 0 ? (
-              <li className="px-5 py-8 text-center text-sm text-ink-muted">
-                No tasks available in Brain Dump.
+
+          <ul className="max-h-[380px] overflow-y-auto divide-y divide-line p-2">
+            {filteredBrainDumpAvailable.length === 0 ? (
+              <li className="px-5 py-10 text-center text-sm text-ink-muted">
+                {searchQuery || planFilter !== 'all' || selectedAreaFilter !== 'All' ? (
+                  <div>
+                    <p className="font-medium text-ink">No tasks match your search or active filters.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setPlanFilter('all');
+                        setSelectedAreaFilter('All');
+                      }}
+                      className="mt-2 text-[12px] text-accent hover:underline font-medium inline-block"
+                    >
+                      Clear search & filters
+                    </button>
+                  </div>
+                ) : (
+                  'No tasks available in Brain Dump.'
+                )}
               </li>
             ) : (
-              brainDumpAvailable.map((t) => {
+              filteredBrainDumpAvailable.map((t) => {
                 const meta = describe(t);
                 const isSelected = isTargetToday ? !!t.plannedToday : !!t.plannedTomorrow;
                 return (
