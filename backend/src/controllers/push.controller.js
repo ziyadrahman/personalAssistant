@@ -16,7 +16,9 @@ webpush.setVapidDetails(
   vapidKeys.privateKey
 );
 
-// Store latest subscription in-memory for minimal PoC
+const Settings = require('../models/Settings.model');
+
+// Store latest subscription in-memory for minimal PoC fallback
 let latestSubscription = null;
 
 exports.getVapidPublicKey = (req, res) => {
@@ -28,38 +30,79 @@ exports.getVapidPublicKey = (req, res) => {
   });
 };
 
-exports.subscribe = (req, res) => {
-  const { subscription } = req.body;
-  if (!subscription || !subscription.endpoint) {
-    return res.status(400).json({
+exports.subscribe = async (req, res) => {
+  try {
+    const { subscription } = req.body;
+    if (!subscription || !subscription.endpoint) {
+      return res.status(400).json({
+        success: false,
+        error: { message: 'Invalid push subscription payload' }
+      });
+    }
+    latestSubscription = subscription;
+    console.log('✅ [Web Push] Stored subscription endpoint:', subscription.endpoint);
+
+    // Persist in Settings DB if available
+    const userId = req.user ? req.user._id : null;
+    const filter = userId ? { userId } : {};
+    await Settings.findOneAndUpdate(filter, { pushSubscription: subscription }, { new: true });
+
+    res.status(200).json({
+      success: true,
+      data: { message: 'Push subscription stored successfully' }
+    });
+  } catch (err) {
+    console.error('❌ [Web Push] Failed to persist subscription:', err);
+    res.status(500).json({
       success: false,
-      error: { message: 'Invalid push subscription payload' }
+      error: { message: 'Failed to persist push subscription' }
     });
   }
-  latestSubscription = subscription;
-  console.log('✅ [Web Push] Stored subscription endpoint:', subscription.endpoint);
-  res.status(200).json({
-    success: true,
-    data: { message: 'Push subscription stored successfully' }
-  });
+};
+
+const sendPushNotification = async (subscription, payload) => {
+  if (!subscription || !subscription.endpoint) {
+    throw new Error('No valid push subscription available');
+  }
+  const payloadStr = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  await webpush.sendNotification(subscription, payloadStr);
+  console.log('🚀 [Web Push] Notification sent to endpoint:', subscription.endpoint);
+};
+
+exports.sendPushNotification = sendPushNotification;
+
+exports.getSubscription = async () => {
+  if (latestSubscription) return latestSubscription;
+  const settings = await Settings.findOne({ pushSubscription: { $ne: null } });
+  if (settings && settings.pushSubscription) {
+    latestSubscription = settings.pushSubscription;
+    return latestSubscription;
+  }
+  return null;
 };
 
 exports.sendTestNotification = async (req, res, next) => {
   try {
-    if (!latestSubscription) {
+    let sub = latestSubscription;
+    if (!sub) {
+      const settings = await Settings.findOne({ pushSubscription: { $ne: null } });
+      if (settings && settings.pushSubscription) {
+        sub = settings.pushSubscription;
+        latestSubscription = sub;
+      }
+    }
+
+    if (!sub) {
       return res.status(400).json({
         success: false,
         error: { message: 'No active push subscription found. Enable notifications first.' }
       });
     }
 
-    const payload = JSON.stringify({
+    await sendPushNotification(sub, {
       title: 'Web Push Test',
       body: 'Your iPhone received a notification successfully.'
     });
-
-    await webpush.sendNotification(latestSubscription, payload);
-    console.log('🚀 [Web Push] Test push sent to endpoint:', latestSubscription.endpoint);
 
     res.status(200).json({
       success: true,

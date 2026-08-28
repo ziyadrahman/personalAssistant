@@ -62,10 +62,14 @@ app.use('/api/v1', apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
+const { initPushNotifierJob } = require('./jobs/pushNotifier.job');
+
 const PORT = process.env.PORT || 5001;
 
 if (require.main === module) {
-  connectDB();
+  connectDB().then(() => {
+    initPushNotifierJob();
+  });
   const server = app.listen(PORT, () => {
     console.log(`=======================================================`);
     console.log(`🚀 Personal Execution System Backend API Running!`);

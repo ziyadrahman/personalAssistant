@@ -69,6 +69,10 @@ const settingsSchema = new mongoose.Schema(
         type: Date,
         default: null
       }
+    },
+    pushSubscription: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
     }
   },
   {
