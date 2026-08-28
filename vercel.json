@@ -5,7 +5,7 @@
             "destination": "https://personalassistant-0uxc.onrender.com/api/:path*"
         },
         {
-            "source": "/(.*)",
+            "source": "/((?!api/|.*\\..*).*)",
             "destination": "/index.html"
         }
     ]

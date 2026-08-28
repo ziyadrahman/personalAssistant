@@ -1,7 +1,9 @@
 {
+  "id": "/",
   "name": "Personal Execution System",
   "short_name": "TaskPlanner",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0E0F17",
   "theme_color": "#0E0F17",
