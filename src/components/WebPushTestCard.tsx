@@ -81,15 +81,23 @@ export function WebPushTestCard() {
         throw new Error('Failed to retrieve VAPID public key from backend server.');
       }
 
-      // 4. Create Push Subscription
+      // 4. Create or Refresh Push Subscription
       const applicationServerKey = urlBase64ToUint8Array(vapidData.publicKey);
       let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey
-        });
+      
+      // If an existing subscription exists, unsubscribe first to prevent stale key mismatches
+      if (sub) {
+        try {
+          await sub.unsubscribe();
+        } catch (unsubErr) {
+          console.warn('[Web Push] Failed to unsubscribe existing push subscription:', unsubErr);
+        }
       }
+
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey
+      });
 
       // 5. Send Subscription to Backend
       await api.push.subscribe(sub.toJSON());
@@ -115,6 +123,10 @@ export function WebPushTestCard() {
     } catch (err: any) {
       console.error('Failed to send test notification:', err);
       setErrorMsg(err.message || 'Failed to trigger test notification.');
+      // If subscription was invalidated or missing on server, prompt user to re-enable
+      if (err.message && (err.message.includes('No active push subscription') || err.message.includes('expired') || err.message.includes('410') || err.message.includes('404'))) {
+        setIsSubscribed(false);
+      }
     } finally {
       setSending(false);
     }

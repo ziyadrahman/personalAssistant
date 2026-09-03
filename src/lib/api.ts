@@ -198,6 +198,10 @@ export const api = {
     sendTest: () =>
       request('/push/send-test', {
         method: 'POST'
+      }),
+    triggerCheck: () =>
+      request('/push/trigger-check', {
+        method: 'POST'
       })
   }
 };
