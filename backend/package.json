@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node src/utils/seedDatabase.js"
+    "seed": "node src/utils/seedDatabase.js",
+    "export:claude": "node src/utils/exportClaudeContext.js"
   },
   "dependencies": {
     "@google/genai": "^2.16.0",

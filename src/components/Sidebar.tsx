@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import {
   BarChart3Icon,
   BrainIcon,
+  BriefcaseIcon,
   CalendarRangeIcon,
   CommandIcon,
   HistoryIcon,
@@ -22,6 +23,7 @@ const nav = [
 { to: '/evening', label: 'Evening Planning', icon: MoonIcon, key: 'E' },
 { to: '/tomorrow', label: "Tomorrow's Plan", icon: SparklesIcon, key: 'M' },
 { to: '/work', label: 'Work Mode', icon: TargetIcon, key: 'W' },
+{ to: '/remote-jobs', label: 'Remote Jobs', icon: BriefcaseIcon, key: 'R' },
 { to: '/history', label: 'History', icon: HistoryIcon, key: 'H' },
 { to: '/analytics', label: 'Analytics', icon: BarChart3Icon, key: 'A' },
 { to: '/settings', label: 'Settings', icon: SettingsIcon, key: 'S' }];

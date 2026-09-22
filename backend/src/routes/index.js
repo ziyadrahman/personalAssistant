@@ -13,6 +13,7 @@ const settingsRoutes = require('./settings.routes');
 const timerRoutes = require('./timer.routes');
 const aiRoutes = require('./ai.routes');
 const pushRoutes = require('./push.routes');
+const remoteJobRoutes = require('./remoteJobs.routes');
 
 router.use('/auth', authRoutes);
 router.use('/areas', areaRoutes);
@@ -26,5 +27,6 @@ router.use('/settings', settingsRoutes);
 router.use('/timer', timerRoutes);
 router.use('/ai', aiRoutes);
 router.use('/push', pushRoutes);
+router.use('/remote-jobs', remoteJobRoutes);
 
 module.exports = router;

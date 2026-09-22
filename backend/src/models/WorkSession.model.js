@@ -60,6 +60,17 @@ const workSessionSchema = new mongoose.Schema(
       type: String,
       enum: ['Completed', 'Paused', 'Skipped', 'In Progress'],
       default: 'Completed'
+    },
+    focusScore: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null
+    },
+    energyLevel: {
+      type: String,
+      enum: ['High', 'Medium', 'Low'],
+      default: 'Medium'
     }
   },
   {

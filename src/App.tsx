@@ -14,6 +14,7 @@ import { WorkMode } from './pages/WorkMode';
 import { History } from './pages/History';
 import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
+import { RemoteJobs } from './pages/RemoteJobs';
 
 function Shell() {
   const location = useLocation();
@@ -56,6 +57,7 @@ function Shell() {
           e: '/evening',
           m: '/tomorrow',
           w: '/work',
+          r: '/remote-jobs',
           h: '/history',
           a: '/analytics',
           s: '/settings'
@@ -151,6 +153,7 @@ function Shell() {
             <Route path="/evening" element={<EveningPlanning />} />
             <Route path="/tomorrow" element={<TomorrowsPlan />} />
             <Route path="/work" element={<WorkMode />} />
+            <Route path="/remote-jobs" element={<RemoteJobs />} />
             <Route path="/history" element={<History />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />

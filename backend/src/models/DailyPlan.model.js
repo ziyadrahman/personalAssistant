@@ -34,6 +34,22 @@ const dailyPlanSchema = new mongoose.Schema(
     isSaved: {
       type: Boolean,
       default: false
+    },
+    dailyGoal: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    blockers: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    energyRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null
     }
   },
   {

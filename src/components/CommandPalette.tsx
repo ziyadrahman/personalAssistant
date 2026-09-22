@@ -5,6 +5,7 @@ import {
   ArrowRightIcon,
   BarChart3Icon,
   BrainIcon,
+  BriefcaseIcon,
   CalendarRangeIcon,
   HistoryIcon,
   LayoutDashboardIcon,
@@ -54,6 +55,7 @@ export function CommandPalette({ open, onClose }: {open: boolean;onClose: () => 
     { id: 'n-eve', label: 'Evening Planning', icon: MoonIcon, run: go('/evening'), group: 'Navigate', hint: 'G E' },
     { id: 'n-tom', label: "Tomorrow's Plan", icon: SparklesIcon, run: go('/tomorrow'), group: 'Navigate', hint: 'G M' },
     { id: 'n4', label: 'Work Mode', icon: TargetIcon, run: go('/work'), group: 'Navigate', hint: 'G W' },
+    { id: 'n-jobs', label: 'Remote Jobs', icon: BriefcaseIcon, run: go('/remote-jobs'), group: 'Navigate', hint: 'G R' },
     { id: 'n5', label: 'History', icon: HistoryIcon, run: go('/history'), group: 'Navigate', hint: 'G H' },
     { id: 'n6', label: 'Analytics', icon: BarChart3Icon, run: go('/analytics'), group: 'Navigate', hint: 'G A' },
     { id: 'n7', label: 'Settings', icon: SettingsIcon, run: go('/settings'), group: 'Navigate', hint: 'G S' }];

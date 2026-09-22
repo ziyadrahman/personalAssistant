@@ -18,6 +18,26 @@ const projectSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Project name is required'],
       trim: true
+    },
+    status: {
+      type: String,
+      enum: ['Active', 'On Hold', 'Completed', 'Archived'],
+      default: 'Active',
+      index: true
+    },
+    priority: {
+      type: String,
+      enum: ['High', 'Medium', 'Low'],
+      default: 'Medium'
+    },
+    objective: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    targetDate: {
+      type: Date,
+      default: null
     }
   },
   {

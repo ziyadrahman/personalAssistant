@@ -203,5 +203,20 @@ export const api = {
       request('/push/trigger-check', {
         method: 'POST'
       })
+  },
+  remoteJobs: {
+    getAll: async (params?: { count?: number; geo?: string; industry?: string; tag?: string }) => {
+      const query = params ? '?' + new URLSearchParams(params as any).toString() : '';
+      try {
+        return await request(`/remote-jobs${query}`);
+      } catch (backendErr) {
+        console.warn('Backend proxy fetch failed, falling back to direct Jobicy API:', backendErr);
+        const directRes = await fetch(`https://jobicy.com/api/v2/remote-jobs${query}`);
+        if (!directRes.ok) {
+          throw new Error(`Jobicy API error: ${directRes.status}`);
+        }
+        return await directRes.json();
+      }
+    }
   }
 };
