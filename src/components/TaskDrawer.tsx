@@ -5,7 +5,8 @@ import { CalendarIcon, CheckIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-rea
 import { useStore } from '../store/store';
 import { Energy, Priority, Status, Subtask } from '../types';
 import { Button, cn, Field, inputClass, Select } from './ui';
-import { fmtDuration } from '../lib/time';
+import { DurationPicker } from './DurationPicker';
+
 
 const priorities: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const statuses: Status[] = ['Not Started', 'In Progress', 'Paused', 'Completed'];
@@ -280,15 +281,10 @@ export function TaskDrawer({ task, onClose }: { task: Subtask; onClose: () => vo
             </Field>
 
             <Field label="ESTIMATED DURATION">
-              <Select
+              <DurationPicker
                 value={task.estimateMin}
-                onChange={(e) => patch({ estimateMin: Number(e.target.value) })}>
-                {[10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120, 150, 180].map((m) => (
-                  <option key={m} value={m}>
-                    {fmtDuration(m)}
-                  </option>
-                ))}
-              </Select>
+                onChange={(min) => patch({ estimateMin: min })}
+              />
             </Field>
           </div>
 

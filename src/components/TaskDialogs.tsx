@@ -4,7 +4,8 @@ import { CalendarIcon, XIcon, ZapIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Energy, Priority, Subtask } from '../types';
 import { Button, cn, Field, inputClass, Kbd, Select } from './ui';
-import { fmtDuration } from '../lib/time';
+import { DurationPicker } from './DurationPicker';
+
 
 function Modal({
   title,
@@ -294,13 +295,7 @@ export function NewTaskDialog({ onClose }: { onClose: () => void }) {
             </Field>
 
             <Field label="ESTIMATED DURATION">
-              <Select value={estimateMin} onChange={(e) => setEstimateMin(Number(e.target.value))}>
-                {[10, 15, 20, 30, 45, 60, 75, 90, 120, 180].map((m) => (
-                  <option key={m} value={m}>
-                    {fmtDuration(m)}
-                  </option>
-                ))}
-              </Select>
+              <DurationPicker value={estimateMin} onChange={setEstimateMin} />
             </Field>
           </div>
 

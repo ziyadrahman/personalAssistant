@@ -3,12 +3,11 @@ import { CalendarIcon, ExternalLinkIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { useStore } from '../store/store';
 import { Energy, Priority, Status, Subtask } from '../types';
 import { Button, cn, inputClass, Select } from './ui';
-import { fmtDuration } from '../lib/time';
+import { DurationPicker } from './DurationPicker';
 
 const priorities: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const statuses: Status[] = ['Not Started', 'In Progress', 'Paused', 'Completed'];
 const energies: Energy[] = ['High', 'Medium', 'Low'];
-const durations = [10, 15, 20, 30, 45, 60, 90, 120];
 
 export function CompactTaskEdit({
   task,
@@ -111,23 +110,16 @@ export function CompactTaskEdit({
             />
           </div>
 
-          {/* Row 1: Duration & Priority */}
+          {/* Duration */}
+          <div>
+            <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
+              Duration
+            </label>
+            <DurationPicker value={estimateMin} onChange={setEstimateMin} />
+          </div>
+
+          {/* Row 1: Priority & Status */}
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
-                Duration
-              </label>
-              <Select
-                value={estimateMin}
-                onChange={(e) => setEstimateMin(Number(e.target.value))}
-                className="w-full">
-                {durations.map((m) => (
-                  <option key={m} value={m}>
-                    {fmtDuration(m)}
-                  </option>
-                ))}
-              </Select>
-            </div>
             <div>
               <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
                 Priority
@@ -143,10 +135,6 @@ export function CompactTaskEdit({
                 ))}
               </Select>
             </div>
-          </div>
-
-          {/* Row 2: Status & Energy */}
-          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
                 Status
@@ -162,6 +150,10 @@ export function CompactTaskEdit({
                 ))}
               </Select>
             </div>
+          </div>
+
+          {/* Row 2: Energy & Deadline */}
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
                 Energy
@@ -177,21 +169,19 @@ export function CompactTaskEdit({
                 ))}
               </Select>
             </div>
-          </div>
-
-          {/* Deadline */}
-          <div>
-            <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
-              Deadline
-            </label>
-            <div className="relative">
-              <CalendarIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10" />
-              <input
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className={cn(inputClass, 'pl-9 [color-scheme:dark] cursor-pointer')}
-              />
+            <div>
+              <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400 mb-1">
+                Deadline
+              </label>
+              <div className="relative">
+                <CalendarIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10" />
+                <input
+                  type="date"
+                  value={deadline}
+                  onChange={(e) => setDeadline(e.target.value)}
+                  className={cn(inputClass, 'pl-9 [color-scheme:dark] cursor-pointer')}
+                />
+              </div>
             </div>
           </div>
         </div>
