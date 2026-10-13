@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircleIcon, ClockIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { AlertCircleIcon, ClockIcon, DownloadIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Button, Card, cn, EmptyState, Field, inputClass, PageHeader, Select } from '../components/ui';
 import { fmtDate, fmtDuration, fmtDurationSigned, fmtTimeOfDay, isoDate, minutesFromEpoch, toInputClock } from '../lib/time';
 import { Session } from '../types';
+import { exportSessionsToCsv } from '../lib/csv';
 
 export function History() {
   const { sessions, areas } = useStore();
@@ -42,15 +43,35 @@ export function History() {
   const totalActual = rows.reduce((s, r) => s + r.actualMin, 0);
   const totalEst = rows.reduce((s, r) => s + r.estimateMin, 0);
 
+  const handleExportCsv = () => {
+    const parts = ['work-sessions'];
+    if (area !== 'All') parts.push(area.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    if (statusFilter !== 'All') parts.push(statusFilter.toLowerCase());
+    parts.push(isoDate(new Date()));
+    exportSessionsToCsv(rows, `${parts.join('-')}.csv`);
+  };
+
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-5 md:px-10 md:py-9">
       <PageHeader
         title="History"
         subtitle="Full record of all work sessions, updates, and completed tasks."
         actions={
-          <span className="text-[12px] text-ink-muted">
-            {rows.length} records · {fmtDuration(totalActual)} logged vs {fmtDuration(totalEst)} estimated
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[12px] text-ink-muted">
+              {rows.length} records · {fmtDuration(totalActual)} logged vs {fmtDuration(totalEst)} estimated
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleExportCsv}
+              disabled={rows.length === 0}
+              className="h-8 gap-1.5 text-[12px] hover:border-violet-500/40 hover:text-white"
+              title={rows.length === 0 ? 'No records to export' : `Export ${rows.length} record${rows.length === 1 ? '' : 's'} to CSV`}>
+              <DownloadIcon size={14} className="text-violet-400" />
+              Export CSV
+            </Button>
+          </div>
         }
       />
 
