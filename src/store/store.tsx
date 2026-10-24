@@ -813,11 +813,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
             break;
           }
+          case 'SET_PLAN': {
+            await Promise.all(
+              action.ids.map(async (id) => {
+                const targetId = idMap.current.get(id) || id;
+                if (!isTempId(targetId)) {
+                  await api.subtasks.update(targetId, { plannedToday: action.planned }).catch((e) =>
+                    console.warn('Failed to update plannedToday for subtask:', targetId, e)
+                  );
+                }
+              })
+            );
+            break;
+          }
           case 'TOGGLE_PLAN_TOMORROW': {
             const target = state.subtasks.find((s) => s.id === action.id);
             if (target) {
               await api.subtasks.update(action.id, { plannedTomorrow: !target.plannedTomorrow });
             }
+            break;
+          }
+          case 'SET_PLAN_TOMORROW': {
+            await Promise.all(
+              action.ids.map(async (id) => {
+                const targetId = idMap.current.get(id) || id;
+                if (!isTempId(targetId)) {
+                  await api.subtasks.update(targetId, { plannedTomorrow: action.planned }).catch((e) =>
+                    console.warn('Failed to update plannedTomorrow for subtask:', targetId, e)
+                  );
+                }
+              })
+            );
             break;
           }
           case 'MOVE_TOMORROW_ORDER': {

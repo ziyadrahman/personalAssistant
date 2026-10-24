@@ -13,7 +13,8 @@ import {
   SunIcon,
   Trash2Icon,
   XIcon,
-  CheckIcon
+  CheckIcon,
+  FileUpIcon
 } from 'lucide-react';
 import { useStore } from '../store/store';
 import { Priority, Status, Subtask } from '../types';
@@ -33,6 +34,7 @@ import {
 import { NewAreaDialog, NewProjectDialog, NewTaskDialog, QuickCapture } from '../components/TaskDialogs';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { CompactTaskEdit } from '../components/CompactTaskEdit';
+import { JsonImportModal } from '../components/JsonImportModal';
 import { fmtDate, fmtDuration } from '../lib/time';
 import { INBOX_MAIN_TASK_ID } from '../data/seed';
 
@@ -72,6 +74,9 @@ export function BrainDump() {
 
   const [creatingSubtaskMainId, setCreatingSubtaskMainId] = useState<string | null>(null);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+
+  // JSON Import Modal State
+  const [importJsonOpen, setImportJsonOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -216,6 +221,9 @@ export function BrainDump() {
         subtitle="The master database. Area → Project → Main Task → Sub Task."
         actions={
           <>
+            <Button onClick={() => setImportJsonOpen(true)}>
+              <FileUpIcon size={14} /> Import JSON
+            </Button>
             <Button onClick={() => setNewArea(true)}>
               <LayersIcon size={14} /> New Area
             </Button>
@@ -722,6 +730,7 @@ export function BrainDump() {
       {newArea && <NewAreaDialog onClose={() => setNewArea(false)} />}
       {newTask && <NewTaskDialog onClose={() => setNewTask(false)} />}
       {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
+      {importJsonOpen && <JsonImportModal onClose={() => setImportJsonOpen(false)} />}
     </div>
   );
 }
