@@ -9,8 +9,12 @@ const swaggerDocument = {
   },
   servers: [
     {
+      url: 'https://personalassistant-5alb.onrender.com/api/v1',
+      description: 'Production Server (Render)'
+    },
+    {
       url: '/api/v1',
-      description: 'API v1 Server'
+      description: 'Local / Relative Server'
     }
   ],
   components: {

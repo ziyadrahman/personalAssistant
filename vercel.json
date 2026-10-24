@@ -2,7 +2,7 @@
     "rewrites": [
         {
             "source": "/api/:path*",
-            "destination": "https://personalassistant-0uxc.onrender.com/api/:path*"
+            "destination": "https://personalassistant-5alb.onrender.com/api/:path*"
         },
         {
             "source": "/((?!api/|.*\\..*).*)",
